@@ -591,7 +591,9 @@
             try { tg.expand(); } catch (e) {}
         }
 
-        var API_ORIGIN = "https://face-iv2026.waw0.amvera.tech";
+        // ЕДИНСТВЕННАЯ СТРОКА, КОТОРУЮ МЕНЯЮТ ПРИ ПЕРЕНОСЕ НА ДРУГОЙ СТЕНД:
+        // адрес бэкенда (проект Amvera). Всё остальное подхватится само.
+        var API_ORIGIN = "https://run-mirana-ns.waw0.amvera.tech";
         var API_BASE = API_ORIGIN + "/api";
 
         var state = {
