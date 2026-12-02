@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIRANA — нейро фотостудия</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0B0B0D;
+            --panel: #141518;
+            --panel-2: #1B1C21;
+            --line: #2A2C32;
+            --gold: #C9A86A;
+            --gold-warm: #D9A441;
+            --gold-2: #E9D3A0;
+            --text: #F3EFE7;
+            --muted: #9A9CA3;
+        }
+
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            background: var(--bg);
+            background-image: radial-gradient(1200px 500px at 50% -140px, rgba(201,168,106,.10), transparent 70%);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 0 18px 34px; margin: 0; text-align: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- Верхняя панель ---------- */
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0 8px; }
+        .brand { text-align: left; }
+        .brand-row { display: flex; align-items: center; gap: 8px; }
+        .brand-mark {
+            width: 20px; height: 20px; border-radius: 50%; flex: none;
+            border: 1px solid rgba(201,168,106,.75);
+            background: radial-gradient(circle at 50% 55%, rgba(233,211,160,.95) 0 22%, rgba(201,168,106,.35) 40%, transparent 68%);
+            box-shadow: 0 0 10px rgba(201,168,106,.35);
+        }
+        .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .26em; color: var(--gold-2); text-transform: uppercase; }
+        .brand-sub { font-size: 9.5px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; margin-top: 4px; padding-left: 28px; }
+        .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+        .wallet-chip {
+            display: flex; align-items: center; gap: 6px; background: transparent; color: var(--gold-2);
+            border: 1px solid rgba(217,164,65,.5); border-radius: 22px; padding: 8px 14px;
+            font-size: 14px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums;
+        }
+        .topup-btn {
+            background: rgba(217,164,65,.16); color: var(--gold-2); border: 1px solid rgba(217,164,65,.5);
+            border-radius: 22px; padding: 9px 13px; font-size: 12px; font-weight: 700;
+            letter-spacing: .04em; cursor: pointer; white-space: nowrap;
+        }
+
+        /* ---------- Заголовки и сессии ---------- */
+        h2 { font-size: 22px; font-weight: 600; letter-spacing: .01em; margin: 14px 0 4px; }
+        .catalog-sub { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        .promise {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin: 10px 0 2px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+            color: var(--gold-warm);
+        }
+        .promise::before, .promise::after {
+            content: ''; height: 1px; width: 26px; flex: none;
+            background: linear-gradient(90deg, transparent, rgba(217,164,65,.6));
+        }
+        .promise::after { background: linear-gradient(90deg, rgba(217,164,65,.6), transparent); }
+        .section-title {
+            font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+            color: var(--muted); margin: 26px 0 12px;
+        }
+
+        .cat-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 14px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .cat-tabs::-webkit-scrollbar { display: none; }
+        .cat-tab {
+            background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 18px;
+            padding: 8px 16px; font-size: 12px; font-weight: 600; letter-spacing: .06em;
+            white-space: nowrap; cursor: pointer; text-transform: uppercase;
+        }
+        .cat-tab.active { background: rgba(217,164,65,.16); color: var(--gold-2); border-color: rgba(217,164,65,.7); }
+
+        /* ---------- Галерея ---------- */
+        .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .template-card {
+            position: relative; background: var(--panel); border-radius: 18px; overflow: hidden;
+            cursor: pointer; border: 1px solid var(--line); transition: border-color .15s, transform .1s;
+        }
+        .template-card:active { transform: scale(.985); }
+        .template-card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(201,168,106,.45), 0 10px 26px rgba(0,0,0,.5); }
+        .template-card img { width: 100%; aspect-ratio: 4/5; object-fit: cover; display: block; background: #101114; }
+        .template-card img.img-broken {
+            background: linear-gradient(135deg, #1B1C21, #101114);
+            color: transparent; font-size: 0;
+        }
+        .template-info { padding: 10px 10px 12px; }
+        .template-title { font-size: 12px; font-weight: 500; letter-spacing: .02em; color: #E8E4DC; }
+
+        .new-badge {
+            position: absolute; top: 9px; left: 9px; background: rgba(11,11,13,.72);
+            border: 1px solid rgba(201,168,106,.6); color: var(--gold-2);
+            font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+            padding: 4px 8px; border-radius: 10px; backdrop-filter: blur(6px);
+        }
+
+        /* ---------- Панель настроек ---------- */
+        .action-section {
+            position: relative; margin-top: 26px; text-align: left; background: var(--panel);
+            padding: 20px 16px 18px; border-radius: 20px; border: 1px solid var(--line);
+        }
+        .action-section::before {
+            content: ''; position: absolute; top: 0; left: 22px; right: 22px; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(201,168,106,.55), transparent);
+        }
+        .action-section h3 {
+            text-align: center; margin: 0 0 16px; font-size: 11px; font-weight: 700;
+            letter-spacing: .2em; text-transform: uppercase; color: var(--muted);
+        }
+        .setting-group { margin-bottom: 12px; background: var(--panel-2); padding: 12px 14px; border-radius: 14px; }
+        .checkbox-label { display: flex; align-items: center; font-size: 13px; font-weight: 500; cursor: pointer; color: #DDD9D1; }
+        .checkbox-label input { margin-right: 12px; width: 18px; height: 18px; accent-color: var(--gold); }
+        .select-box {
+            width: 100%; padding: 11px; margin-top: 10px; border-radius: 10px; border: 1px solid var(--line);
+            background: #101114; color: var(--text); display: none; font-size: 14px;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #E9D3A0, #C09A57); color: #17130A; border: none;
+            padding: 16px; font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+            border-radius: 14px; width: 100%; cursor: pointer; margin-top: 6px;
+        }
+
+        .guide { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; margin: 4px 0 10px; }
+        .guide summary {
+            cursor: pointer; list-style: none; padding: 13px 15px; font-size: 13px; font-weight: 600;
+            color: var(--gold-2); display: flex; align-items: center; justify-content: space-between;
+        }
+        .guide summary::-webkit-details-marker { display: none; }
+        .guide summary::after { content: '›'; font-size: 18px; color: var(--muted); transform: rotate(90deg); transition: transform .15s; }
+        .guide[open] summary::after { transform: rotate(-90deg); }
+        .guide-body { padding: 0 15px 15px; }
+        .guide-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .guide-head { font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 8px; }
+        .guide-head.good { color: #7BC98A; }
+        .guide-head.bad { color: #F0A79E; }
+        .guide-col ul { margin: 0; padding-left: 0; list-style: none; }
+        .guide-col li { font-size: 11.5px; color: #C9C5BD; line-height: 1.55; padding-left: 14px; position: relative; }
+        .guide-col li::before { content: '·'; position: absolute; left: 4px; color: var(--muted); }
+        .guide-note {
+            margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+            font-size: 11.5px; color: var(--muted); line-height: 1.55;
+        }
+        #preview { max-width: 100%; border-radius: 16px; margin-top: 16px; display: none; border: 1px solid var(--line); }
+        #resetBtn {
+            background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 12px;
+            font-size: 13px; border-radius: 12px; width: 100%; margin-top: 10px; display: none; cursor: pointer;
+        }
+
+        .price-tag {
+            color: var(--gold-2); font-size: 13px; font-weight: 600; letter-spacing: .1em;
+            text-transform: uppercase; text-align: center; margin-top: 18px; display: none;
+        }
+        #payBtn {
+            background: linear-gradient(135deg, #E9D3A0, #C09A57); color: #17130A; border: none;
+            padding: 17px; font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+            border-radius: 14px; width: 100%; margin-top: 10px; display: none; cursor: pointer;
+        }
+        #payBtn:disabled { opacity: .55; }
+
+        #waitingSection {
+            display: none; margin-top: 22px; background: var(--panel); padding: 22px 18px;
+            border-radius: 20px; border: 1px solid var(--line); text-align: center;
+        }
+        #waitingSection h3 { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-2); margin: 0 0 14px; }
+        #gotoPayBtn {
+            background: linear-gradient(135deg, #E9D3A0, #C09A57); color: #17130A; border: none;
+            padding: 15px; font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+            border-radius: 13px; width: 100%; cursor: pointer; display: block; margin-top: 16px;
+        }
+        .vpn-note {
+            background: rgba(201,168,106,.08); border: 1px solid rgba(201,168,106,.28); color: #E4D4B0;
+            font-size: 12.5px; text-align: left; padding: 12px 14px; border-radius: 12px;
+            margin-bottom: 14px; line-height: 1.5;
+        }
+
+        #loader { display: none; margin-top: 20px; font-size: 15px; color: var(--gold-2); white-space: pre-line; }
+        #errorBox {
+            display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+            background: rgba(200,60,50,.10); border: 1px solid rgba(200,60,50,.35);
+            color: #F0A79E; font-size: 12.5px; text-align: left; white-space: pre-wrap;
+            word-break: break-word; -webkit-user-select: text; user-select: text;
+        }
+
+        /* ---------- Кошелёк ---------- */
+        #walletView { display: none; text-align: left; }
+        .balance-card {
+            position: relative; overflow: hidden; border-radius: 22px; padding: 22px 20px;
+            background: linear-gradient(150deg, #1D1E23 0%, #121316 60%, #1A1B20 100%);
+            border: 1px solid rgba(201,168,106,.35);
+        }
+        .balance-card::after {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(400px 160px at 85% -30%, rgba(201,168,106,.22), transparent 70%);
+        }
+        .balance-label { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+        .balance-value {
+            font-size: 40px; font-weight: 700; color: var(--gold-2); line-height: 1.05; margin: 8px 0 6px;
+            font-variant-numeric: tabular-nums;
+        }
+        .balance-value span.unit { font-size: 14px; font-weight: 500; letter-spacing: .06em; color: var(--muted); }
+        .balance-sub { font-size: 12px; color: var(--muted); }
+        .balance-sub b { color: var(--text); }
+
+        .pay-methods { display: flex; gap: 8px; margin-bottom: 14px; }
+        .method {
+            flex: 1; background: transparent; color: var(--muted); border: 1px solid var(--line);
+            border-radius: 12px; padding: 11px; font-size: 13px; font-weight: 600; cursor: pointer; letter-spacing: .04em;
+        }
+        .method.active { color: #17130A; background: linear-gradient(135deg, #E9D3A0, #C09A57); border-color: transparent; font-weight: 800; }
+        .method[hidden] { display: none; }
+
+        .promo-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .promo-input {
+            flex: 1; background: #101114; color: var(--text); border: 1px solid var(--line);
+            border-radius: 12px; padding: 12px 14px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+        }
+        .promo-input::placeholder { text-transform: none; letter-spacing: 0; color: #6C6E75; }
+        .promo-btn {
+            background: transparent; color: var(--gold-2); border: 1px solid rgba(201,168,106,.4);
+            border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        .promo-status { font-size: 12px; min-height: 16px; margin-bottom: 10px; color: #7BC98A; }
+        .promo-status.error { color: #F0A79E; }
+
+        .packages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .pkg {
+            position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+            padding: 16px 12px 12px; text-align: center; cursor: pointer; transition: border-color .15s, transform .1s;
+        }
+        .pkg:active { transform: scale(.98); }
+        .pkg.popular { border-color: rgba(201,168,106,.65); background: linear-gradient(180deg, rgba(201,168,106,.10), transparent 60%), var(--panel); }
+        .pkg-badge {
+            position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(135deg, #E9D3A0, #C09A57); color: #17130A;
+            font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+            padding: 3px 10px; border-radius: 9px; white-space: nowrap;
+        }
+        .pkg-name { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+        .pkg-tokens { font-size: 26px; font-weight: 700; color: var(--gold-2); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+        .pkg-unit { font-size: 10px; color: #7E8087; min-height: 12px; }
+        .pkg-bonus { font-size: 10px; color: #7BC98A; min-height: 13px; margin-top: 2px; }
+        .pkg-price {
+            margin-top: 10px; border-radius: 10px; padding: 9px; font-weight: 800; font-size: 15px;
+            background: rgba(201,168,106,.14); color: var(--gold-2); border: 1px solid rgba(201,168,106,.35);
+        }
+        .pkg.popular .pkg-price { background: linear-gradient(135deg, #E9D3A0, #C09A57); color: #17130A; border-color: transparent; }
+        .pkg-old { font-size: 10px; color: #6C6E75; text-decoration: line-through; margin-left: 6px; font-weight: 500; }
+
+        .tx { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+        .tx-desc { color: #DDD9D1; }
+        .tx-date { color: #6C6E75; font-size: 11px; margin-top: 2px; }
+        .tx-amount { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .tx-plus { color: #7BC98A; }
+        .tx-minus { color: #F0A79E; }
+        .empty { color: #6C6E75; font-size: 13px; padding: 12px 0; text-align: center; }
+
+        .back-btn {
+            background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 13px;
+            border-radius: 13px; width: 100%; font-size: 13px; font-weight: 600; margin-top: 22px; cursor: pointer;
+            letter-spacing: .04em;
+        }
+
+        /* ---------- QR ---------- */
+        #sbpSection { display: none; margin-top: 16px; }
+        .qr-card { background: #F7F5F0; color: #111; border-radius: 22px; padding: 20px; text-align: center; }
+        .qr-title { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #6B6355; margin-bottom: 14px; }
+        #qrImg { width: 200px; height: 200px; max-width: 100%; display: block; margin: 0 auto 14px; border-radius: 10px; background: #fff; }
+        .qr-fallback { font-size: 12px; color: #A33; margin: 8px 0; line-height: 1.45; }
+        .qr-info-line { font-size: 13.5px; line-height: 1.4; color: #4A4438; }
+        .qr-info-tail { color: #6B6355; font-size: 12.5px; }
+        .vpn-callout {
+            display: inline-flex; align-items: center; gap: 9px;
+            margin: 10px auto; padding: 10px 18px;
+            background: linear-gradient(135deg, #FFC24B, #E08A2B);
+            color: #2B1400; border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(224, 138, 43, .35);
+            animation: vpnPulse 2.8s ease-in-out infinite;
+        }
+        .vpn-ico { font-size: 15px; line-height: 1; }
+        .vpn-text {
+            font-size: 15px; font-weight: 900; letter-spacing: .1em;
+            text-transform: uppercase; color: #2B1400;
+        }
+        @keyframes vpnPulse {
+            0%, 100% { box-shadow: 0 6px 18px rgba(224, 138, 43, .30); }
+            50% { box-shadow: 0 8px 26px rgba(224, 138, 43, .55); }
+        }
+
+        .qr-info {
+            font-size: 13.5px; color: #2B2822; line-height: 1.55; text-align: center;
+            background: #EFEADF; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+        }
+        .qr-steps {
+            font-size: 13px; color: #2B2822; margin: 14px 0 4px; line-height: 1.6;
+            text-align: left; background: #EFEADF; border-radius: 12px; padding: 12px 14px;
+        }
+        .qr-hint { font-size: 12px; color: #6B6355; margin: 12px 0 4px; line-height: 1.45; }
+        .qr-sep { font-size: 10px; color: #8A8272; margin: 16px 0 8px; letter-spacing: .1em; text-transform: uppercase; }
+        .link-btn {
+            background: transparent; border: none; color: #6B6355; font-size: 12px;
+            text-decoration: underline; padding: 10px; width: 100%; cursor: pointer; margin-top: 2px;
+        }
+        .qr-note { font-size: 11px; color: #8A8272; line-height: 1.45; margin-top: 4px; }
+        .primary-btn {
+            background: #111; color: #F7F5F0; border: none; padding: 15px; border-radius: 12px;
+            width: 100%; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; letter-spacing: .04em;
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #FFD700, #C9A227);
+            color: #1A1408; border: none; padding: 16px; width: 100%;
+            font-size: 15px; font-weight: 800; letter-spacing: .04em;
+            border-radius: 12px; cursor: pointer;
+            box-shadow: 0 6px 18px rgba(255, 215, 0, .22);
+        }
+        .gold-btn:active { transform: scale(.99); }
+
+        .pay-btn {
+            background: #111; color: #F7F5F0; border: none; padding: 16px;
+            width: 100%; font-size: 15px; font-weight: 800; cursor: pointer;
+            border-radius: 12px; letter-spacing: .04em;
+        }
+        .secondary-btn {
+            background: transparent; color: #111; border: 2px solid #111; padding: 14px;
+            width: 100%; font-size: 14px; font-weight: 800; cursor: pointer;
+            border-radius: 12px; margin-top: 12px; letter-spacing: .02em;
+        }
+        .qr-desktop-hint {
+            font-size: 13px; color: #111; background: #E9E2D2; border-radius: 10px;
+            padding: 12px; margin-top: 10px; line-height: 1.45; font-weight: 600;
+        }
+
+        /* ---------- Рефералка ---------- */
+        .ref-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; text-align: left; }
+        .ref-title { font-size: 15px; font-weight: 600; }
+        .ref-title b { color: var(--gold-2); }
+        .ref-sub { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+        .ref-sub b { color: var(--gold-2); }
+        .ref-link {
+            font-size: 11px; color: var(--gold-2); margin-top: 12px; word-break: break-all;
+            background: #101114; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+            -webkit-user-select: text; user-select: text;
+        }
+        .ref-stats { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+        /* ---------- Статус заказа ---------- */
+        .job-card {
+            display: none; margin-top: 22px; background: var(--panel); border: 1px solid var(--line);
+            border-radius: 20px; padding: 30px 20px; text-align: center;
+        }
+        .job-spinner { font-size: 34px; line-height: 1.1; }
+        .job-title { font-size: 19px; font-weight: 600; margin-top: 12px; }
+        .job-sub { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+        .support-btn {
+            margin-top: 20px; background: transparent; color: var(--muted); border: 1px solid var(--line);
+            border-radius: 12px; padding: 13px; width: 100%; font-size: 13px; cursor: pointer;
+        }
+        .support-btn:disabled { opacity: .55; }
+
+        /* ---------- Модалка и тост ---------- */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none;
+            align-items: center; justify-content: center; padding: 20px; z-index: 50;
+            backdrop-filter: blur(4px);
+        }
+        .modal-backdrop.show { display: flex; }
+        .modal {
+            background: var(--panel); border: 1px solid rgba(201,168,106,.35); border-radius: 20px;
+            padding: 24px; width: 100%; max-width: 340px; text-align: center;
+        }
+        .modal h3 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+        .modal p { font-size: 13.5px; color: var(--muted); margin: 0 0 20px; line-height: 1.55; }
+        .modal p b { color: var(--gold-2); }
+        .modal .primary {
+            background: linear-gradient(135deg, #E9D3A0, #C09A57); color: #17130A; border: none;
+            padding: 15px; border-radius: 12px; width: 100%; font-size: 14px; font-weight: 800;
+            cursor: pointer; letter-spacing: .05em;
+        }
+        .modal .secondary {
+            background: transparent; color: #6C6E75; border: none; padding: 13px; width: 100%;
+            font-size: 13px; cursor: pointer; margin-top: 6px;
+        }
+
+        #toast {
+            position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+            background: #141518; color: var(--text); border: 1px solid rgba(201,168,106,.45);
+            padding: 13px 20px; border-radius: 12px; font-size: 13px; opacity: 0;
+            transition: all .25s; pointer-events: none; z-index: 60; max-width: 90%;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        #toast.error { border-color: rgba(200,60,50,.55); color: #F0A79E; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-row">
+                <span class="brand-mark"></span>
+                <span class="brand-name">MIRANA</span>
+            </div>
+            <div class="brand-sub">нейро фотостудия</div>
+        </div>
+        <div class="topbar-actions">
+            <button class="wallet-chip" id="walletBtn">◎ <span id="balanceChip">—</span></button>
+            <button class="topup-btn" id="topupBtn">Пополнить</button>
+        </div>
+    </div>
+
+    <div id="catalogView">
+        <h2>Выберите сессию</h2>
+        <div class="promise">Студия портрета. Ваше лицо — в готовом образе</div>
+        <div class="catalog-sub" id="catalogSub">Новые сессии добавляем каждую неделю</div>
+        <div class="cat-tabs" id="catTabs"></div>
+        <div class="gallery" id="gallery"></div>
+
+        <div class="action-section" id="actionSection" style="display:none;">
+            <h3>Настройки</h3>
+            <div class="setting-group">
+                <label class="checkbox-label"><input type="checkbox" id="hairColorCheckbox">Сменить цвет волос</label>
+                <select id="hairColor" class="select-box"><option value="blonde">Блонд</option><option value="brunette">Брюнетка</option><option value="redhead">Рыжий</option><option value="black">Черный</option><option value="pink">Розовый</option></select>
+            </div>
+            <div class="setting-group">
+                <label class="checkbox-label"><input type="checkbox" id="hairStyleCheckbox">Изменить структуру волос</label>
+                <select id="hairStyle" class="select-box"><option value="straight">Прямые</option><option value="curly">Кудрявые</option><option value="wavy">Волнистые</option></select>
+            </div>
+            <div class="setting-group">
+                <label class="checkbox-label"><input type="checkbox" id="bodyCheckbox">Изменить телосложение</label>
+                <select id="bodyType" class="select-box"><option value="slim">Стройная (42-44)</option><option value="average">Среднее (46-48)</option><option value="curvy">Пышные формы (50+)</option></select>
+            </div>
+
+            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+
+            <details class="guide">
+                <summary>Как выбрать фото</summary>
+                <div class="guide-body">
+                    <div class="guide-cols">
+                        <div class="guide-col">
+                            <div class="guide-head good">Подойдёт</div>
+                            <ul>
+                                <li>Лицо крупно, видно всё лицо</li>
+                                <li>Смотрите прямо в камеру</li>
+                                <li>Ровный дневной свет</li>
+                                <li>Без очков и головного убора</li>
+                                <li>Волосы не закрывают лицо</li>
+                                <li>Только вы в кадре</li>
+                            </ul>
+                        </div>
+                        <div class="guide-col">
+                            <div class="guide-head bad">Не подойдёт</div>
+                            <ul>
+                                <li>Мелкое лицо на общем плане</li>
+                                <li>Тёмное или размытое фото</li>
+                                <li>Сильный фильтр, сглаживание</li>
+                                <li>Групповое фото, несколько лиц</li>
+                                <li>Половина лица в тени</li>
+                                <li>Скриншот маленького размера</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="guide-note">
+                        Лучший вариант — селфи при дневном свете, лицо занимает
+                        хотя бы треть кадра. Чем чётче лицо, тем точнее портрет.
+                    </div>
+                </div>
+            </details>
+
+            <button class="upload-btn" id="uploadBtn">Выбрать фото</button>
+            <img id="preview" alt="Ваше фото" />
+            <button id="resetBtn">Выбрать другое фото</button>
+
+            <div class="price-tag" id="priceTag">Стоимость: 50 токенов</div>
+            <button id="payBtn">Сгенерировать</button>
+            <div id="errorBox"></div>
+        </div>
+    </div>
+
+    <div id="walletView">
+        <div class="balance-card">
+            <div class="balance-label">Ваш счёт</div>
+            <div class="balance-value"><span id="walletBalance">0</span> <span class="unit">токенов</span></div>
+            <div class="balance-sub">Хватает на <b id="walletGens">0</b> генераций · одна генерация — <span id="walletCost">50</span> токенов</div>
+        </div>
+
+        <div class="section-title">Пополнение</div>
+        <div class="pay-methods" id="payMethods">
+            <button class="method active" data-method="sbp">СБП</button>
+            <button class="method" data-method="card">Картой</button>
+            <button class="method" data-method="stars" id="starsMethod" hidden>★</button>
+        </div>
+
+        <div class="promo-row">
+            <input id="promoInput" class="promo-input" placeholder="Промокод" autocomplete="off" autocapitalize="characters">
+            <button id="promoBtn" class="promo-btn">Применить</button>
+        </div>
+        <div id="promoStatus" class="promo-status"></div>
+
+        <div class="packages" id="packages"></div>
+        <div class="vpn-note" id="cardNote" style="margin-top: 14px; display: none;">
+            <b>Оплата картой: выключите VPN на минуту.</b><br>
+            Форму ввода карты делает ЮKassa, и она не открывается с иностранных адресов.
+            После оплаты VPN можно включить обратно — токены зачислятся сами. СБП работает без VPN.
+        </div>
+
+        <div id="sbpSection" style="display: none; margin-top: 16px;">
+            <div class="qr-card">
+                <div class="qr-title">Оплата по СБП</div>
+
+                <img id="qrImg" alt="QR для оплаты" />
+                <div class="qr-fallback" id="qrFallback" style="display:none;">
+                    QR не загрузился. Нажмите «Перейти в приложение банка».
+                </div>
+
+                <div class="qr-info">
+                    <div class="qr-info-line">Оплатите по QR-коду</div>
+                    <div class="vpn-callout">
+                        <span class="vpn-ico">⚠</span>
+                        <span class="vpn-text">Отключите VPN</span>
+                    </div>
+                    <div class="qr-info-line qr-info-tail">чтобы оплатить по СПБ</div>
+                </div>
+
+                <button class="gold-btn" id="openBankBtn">Оплатить по СПБ</button>
+                <button class="secondary-btn" id="checkPaidBtn">Я оплатил — проверить</button>
+            </div>
+        </div>
+
+        <div class="section-title">История операций</div>
+        <div id="history"><div class="empty">Пока пусто</div></div>
+
+        <div class="section-title">Приглашение</div>
+        <div class="ref-card">
+            <div class="ref-title">Получите <b id="refBonus">1</b> генерацию за друга</div>
+            <div class="ref-sub">
+                Друг получит промокод <b id="refPromo">FIRST15</b> на скидку.
+                Бонус придёт вам после его первой оплаты — не раньше.
+            </div>
+            <div class="ref-link" id="refLink">—</div>
+            <button class="primary-btn" id="refShareBtn" style="margin-top:10px;">Поделиться ссылкой</button>
+            <div class="ref-stats" id="refStats"></div>
+        </div>
+
+        <button class="back-btn" id="backBtn">← Вернуться к шаблонам</button>
+    </div>
+
+        <div id="waitingSection" style="display:none;">
+        <h3 style="color: #f1c40f; margin-top: 0;">⏳ Остался один шаг</h3>
+        <div class="vpn-note" id="vpnNote">
+            <b>Перед оплатой выключите VPN.</b><br>
+            ЮKassa не открывает страницу оплаты с иностранных адресов — будет белый экран.
+        </div>
+        <p id="waitingHint" style="font-size: 14px; color: #ccc; margin-bottom: 0;">
+            Оплату не открыли автоматически? Нажмите кнопку ниже.
+        </p>
+        <button id="gotoPayBtn">Оплатить</button>
+        </div>
+
+        <div id="jobSection" class="job-card" style="display:none;">
+            <div class="job-spinner" id="jobSpinner">⏳</div>
+            <div class="job-title" id="jobTitle">Готовлю фото…</div>
+            <div class="job-sub" id="jobSub">Обычно это занимает 20–40 секунд. Можно свернуть приложение.</div>
+            <button class="support-btn" id="supportBtn">Проблема с заказом</button>
+        </div>
+
+    <div id="loader"></div>
+
+    <div class="modal-backdrop" id="modal">
+        <div class="modal">
+            <h3 id="modalTitle">Недостаточно токенов</h3>
+            <p id="modalText"></p>
+            <button class="primary" id="modalPrimary">Пополнить кошелёк</button>
+            <button class="secondary" id="modalSecondary">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+        if (tg) {
+            try { tg.ready(); } catch (e) {}
+            try { tg.expand(); } catch (e) {}
+        }
+
+        var API_ORIGIN = "https://face-iv2026.waw0.amvera.tech";
+        var API_BASE = API_ORIGIN + "/api";
+
+        var state = {
+            selectedTemplateId: null,
+            compressedBase64: null,
+            paymentUrl: null,
+            isInvoice: false,
+            balance: 0,
+            cost: 50,
+            packages: [],
+            method: 'sbp',
+            starsEnabled: false,
+            fiatEnabled: true,
+            sbpPayload: null,
+            sbpTimer: null,
+            promo: null,
+            promoDiscount: 0,
+            templates: [],
+            categories: [],
+            category: 'all',
+            jobId: null,
+            jobTimer: null
+        };
+
+        /* ---------------- Telegram ---------------- */
+
+        function getTgUserId() {
+            if (!tg) return null;
+            var u = null;
+            try { u = tg.initDataUnsafe && tg.initDataUnsafe.user; } catch (e) {}
+            if (u && u.id) return u.id;
+            var initData = "";
+            try { initData = tg.initData || ""; } catch (e) {}
+            if (initData) {
+                try {
+                    var raw = new URLSearchParams(initData).get("user");
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && parsed.id) return parsed.id;
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        function getInitData() {
+            if (!tg) return "";
+            try { return tg.initData || ""; } catch (e) { return ""; }
+        }
+
+        function showAlertSafe(msg) {
+            if (tg && tg.showAlert) {
+                try { tg.showAlert(msg); return; } catch (e) {}
+            }
+            alert(msg);
+        }
+
+        /* ---------------- Мелкий UI ---------------- */
+
+        function toast(text, isError) {
+            var el = document.getElementById('toast');
+            el.innerText = text;
+            el.className = isError ? 'error show' : 'show';
+            setTimeout(function () { el.className = isError ? 'error' : ''; }, 2600);
+        }
+
+        function showError(msg) {
+            var box = document.getElementById('errorBox');
+            box.innerText = msg;
+            box.style.display = msg ? 'block' : 'none';
+        }
+
+        function setLoader(text) {
+            var el = document.getElementById('loader');
+            if (!text) { el.style.display = 'none'; return; }
+            el.innerText = text;
+            el.style.display = 'block';
+        }
+
+        function showModal(title, text, primaryLabel, primaryAction, secondaryLabel) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalText').innerHTML = text;
+
+            var primary = document.getElementById('modalPrimary');
+            primary.innerText = primaryLabel;
+            primary.onclick = function () { hideModal(); primaryAction(); };
+
+            var secondary = document.getElementById('modalSecondary');
+            if (secondaryLabel === false) {
+                secondary.style.display = 'none';
+            } else {
+                secondary.style.display = 'block';
+                secondary.innerText = secondaryLabel || 'Закрыть';
+                secondary.onclick = hideModal;
+            }
+
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function hideModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        /* ---------------- Галерея ---------------- */
+
+        function loadTemplates() {
+            document.getElementById('gallery').innerHTML =
+                '<div class="empty">Загружаю шаблоны…</div>';
+
+            fetch(API_BASE + "/templates")
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.ok) throw new Error('bad response');
+                    state.templates = res.templates || [];
+                    state.categories = res.categories || [];
+                    renderGallery();
+                })
+                .catch(function () {
+                    document.getElementById('gallery').innerHTML =
+                        '<div class="empty">Не удалось загрузить шаблоны. Закройте и откройте приложение заново.</div>';
+                });
+        }
+
+        function renderGallery() {
+            var tabs = document.getElementById('catTabs');
+            var tabsHtml = '';
+            for (var i = 0; i < state.categories.length; i++) {
+                var c = state.categories[i];
+                tabsHtml += '<button class="cat-tab' + (state.category === c.id ? ' active' : '') +
+                            '" data-cat="' + c.id + '">' + (c.label || c.title) + '</button>';
+            }
+            tabs.innerHTML = tabsHtml;
+
+            var tabButtons = tabs.querySelectorAll('.cat-tab');
+            for (var j = 0; j < tabButtons.length; j++) {
+                tabButtons[j].addEventListener('click', function () {
+                    state.category = this.getAttribute('data-cat');
+                    renderGallery();
+                });
+            }
+
+            var html = '';
+            for (var k = 0; k < state.templates.length; k++) {
+                var t = state.templates[k];
+                if (state.category !== 'all' && t.category !== state.category) continue;
+                html += '<div class="template-card" data-id="' + t.id + '">' +
+                        (t.is_new ? '<div class="new-badge">New</div>' : '') +
+                        '<img loading="lazy" src="' + API_ORIGIN + t.url + '" alt="' + t.title + '" ' +
+                        'onerror="this.classList.add(\'img-broken\')">' +
+                        '<div class="template-info"><div class="template-title">' + t.title + '</div></div></div>';
+            }
+            if (!html) html = '<div class="empty">В этой категории пока нет шаблонов</div>';
+            document.getElementById('gallery').innerHTML = html;
+
+            var cards = document.querySelectorAll('.template-card');
+            for (var m = 0; m < cards.length; m++) {
+                cards[m].addEventListener('click', function () {
+                    selectTemplate(parseInt(this.getAttribute('data-id'), 10), this);
+                });
+            }
+        }
+
+        function selectTemplate(id, element) {
+            state.selectedTemplateId = id;
+            var cards = document.querySelectorAll('.template-card');
+            for (var i = 0; i < cards.length; i++) { cards[i].classList.remove('selected'); }
+            if (element) element.classList.add('selected');
+
+            document.getElementById('actionSection').style.display = 'block';
+            document.getElementById('preview').style.display = 'none';
+            document.getElementById('priceTag').style.display = 'none';
+            document.getElementById('payBtn').style.display = 'none';
+            document.getElementById('resetBtn').style.display = 'none';
+            document.getElementById('uploadBtn').style.display = 'block';
+            document.getElementById('fileInput').value = '';
+            document.getElementById('waitingSection').style.display = 'none';
+            setLoader(null);
+            showError('');
+            state.compressedBase64 = null;
+
+            document.getElementById('actionSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        /* ---------------- Фото ---------------- */
+
+        document.getElementById('hairColorCheckbox').addEventListener('change', function (e) { document.getElementById('hairColor').style.display = e.target.checked ? 'block' : 'none'; });
+        document.getElementById('hairStyleCheckbox').addEventListener('change', function (e) { document.getElementById('hairStyle').style.display = e.target.checked ? 'block' : 'none'; });
+        document.getElementById('bodyCheckbox').addEventListener('change', function (e) { document.getElementById('bodyType').style.display = e.target.checked ? 'block' : 'none'; });
+
+        document.getElementById('uploadBtn').addEventListener('click', function () { document.getElementById('fileInput').click(); });
+        document.getElementById('resetBtn').addEventListener('click', function () { document.getElementById('fileInput').click(); });
+
+        document.getElementById('fileInput').addEventListener('change', function (event) {
+            var file = event.target.files[0];
+            if (!file) return;
+
+            showError('');
+            setLoader('⏳ Готовим фото...');
+
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                var img = new Image();
+                img.onload = function () {
+                    var max_size = 1280;
+                    var width = img.width;
+                    var height = img.height;
+                    if (width > height) {
+                        if (width > max_size) { height = Math.round(height * max_size / width); width = max_size; }
+                    } else {
+                        if (height > max_size) { width = Math.round(width * max_size / height); height = max_size; }
+                    }
+
+                    var canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+                    var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    state.compressedBase64 = dataUrl.split(',')[1];
+
+                    // Маленькое фото — честно предупреждаем: лицо выйдет мыльным.
+                    if (Math.max(img.width, img.height) < 400) {
+                        toast('Фото маленькое — лицо может получиться размытым', true);
+                    }
+
+                    document.getElementById('preview').src = dataUrl;
+                    document.getElementById('preview').style.display = 'block';
+                    document.getElementById('uploadBtn').style.display = 'none';
+                    document.getElementById('resetBtn').style.display = 'block';
+                    document.getElementById('priceTag').innerText = 'Стоимость: ' + state.cost + ' токенов';
+                    document.getElementById('priceTag').style.display = 'block';
+                    document.getElementById('payBtn').style.display = 'block';
+                    setLoader(null);
+                };
+                img.onerror = function () {
+                    setLoader(null);
+                    showError('Не удалось открыть выбранный файл. Попробуйте другое фото.');
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = function () {
+                setLoader(null);
+                showError('Не удалось прочитать файл. Попробуйте другое фото.');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        /* ---------------- Оплата ---------------- */
+
+        function openPaymentUrl(url) {
+            if (tg && tg.openLink) {
+                try { tg.openLink(url, { try_instant_view: false, external: true }); return; } catch (e) {}
+            }
+            var win = window.open(url, '_blank');
+            if (!win) window.location.href = url;
+        }
+
+        function openInvoice(link, onPaid) {
+            if (tg && typeof tg.openInvoice === 'function') {
+                try {
+                    tg.openInvoice(link, function (status) {
+                        if (status === 'paid' && onPaid) onPaid();
+                    });
+                    return;
+                } catch (e) {}
+            }
+            openPaymentUrl(link);
+        }
+
+        function showPayInstruction(packageId) {
+            var pkg = null;
+            for (var i = 0; i < state.packages.length; i++) {
+                if (state.packages[i].id === packageId) pkg = state.packages[i];
+            }
+
+            var stars = (state.method === 'stars');
+
+            document.getElementById('waitingSection').style.display = 'block';
+            document.getElementById('vpnNote').style.display = stars ? 'none' : 'block';
+            document.getElementById('waitingHint').innerText = stars
+                ? '1. Нажмите кнопку ниже.\n2. Оплатите звёздами в окне Telegram.\n3. Токены зачислятся сразу, VPN можно не выключать.'
+                : '1. Выключите VPN на телефоне.\n2. Нажмите кнопку ниже и оплатите картой.\n3. После оплаты VPN можно включить обратно — токены зачислятся сами.';
+
+            var btn = document.getElementById('gotoPayBtn');
+            btn.style.display = 'block';
+            if (stars) {
+                btn.innerText = pkg ? ('Оплатить ★ ' + pkg.stars) : 'Оплатить звёздами';
+            } else {
+                btn.innerText = pkg ? ('Оплатить ' + pkg.price_rub + ' ₽') : 'Оплатить';
+            }
+
+            document.getElementById('waitingSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('gotoPayBtn').addEventListener('click', function () {
+            if (!state.paymentUrl) return;
+            if (state.isInvoice) {
+                openInvoice(state.paymentUrl, function () {
+                    toast('Оплата прошла, начисляю токены...');
+                    setTimeout(refreshWallet, 1500);
+                    setTimeout(refreshWallet, 4000);
+                    setTimeout(refreshWallet, 8000);
+                });
+            } else {
+                openPaymentUrl(state.paymentUrl);
+            }
+        });
+
+        /* ---------------- Кошелёк ---------------- */
+
+        function setBalance(value) {
+            state.balance = value;
+            document.getElementById('balanceChip').innerText = value;
+            document.getElementById('walletBalance').innerText = value;
+            document.getElementById('walletGens').innerText =
+                state.cost > 0 ? Math.floor(value / state.cost) : 0;
+        }
+
+        function refreshWallet() {
+            var userId = getTgUserId();
+            if (!userId) return Promise.resolve();
+
+            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId))
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data || data.ok === false) return;
+                    setBalance(data.balance);
+                    renderHistory(data.history || []);
+                })
+                .catch(function () {});
+        }
+
+        function renderHistory(history) {
+            var box = document.getElementById('history');
+            if (!history.length) {
+                box.innerHTML = '<div class="empty">Пока пусто. Пополните кошелёк — операции появятся здесь.</div>';
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < history.length; i++) {
+                var tx = history[i];
+                var plus = tx.amount > 0;
+                html += '<div class="tx"><div>' +
+                        '<div class="tx-desc">' + (tx.description || tx.kind) + '</div>' +
+                        '<div class="tx-date">' + (tx.date || '') + '</div></div>' +
+                        '<div class="tx-amount ' + (plus ? 'tx-plus' : 'tx-minus') + '">' +
+                        (plus ? '+' : '') + tx.amount + '</div></div>';
+            }
+            box.innerHTML = html;
+        }
+
+        function renderPackages() {
+            var box = document.getElementById('packages');
+            var html = '';
+            var disc = state.promoDiscount || 0;
+
+            for (var i = 0; i < state.packages.length; i++) {
+                var p = state.packages[i];
+                var rub = p.price_kopecks * (100 - disc) / 100 / 100;
+                var stars = Math.round(p.stars * (100 - disc) / 100);
+
+                var priceLabel, oldLabel = '';
+                if (state.method === 'stars' && p.stars) {
+                    priceLabel = '★ ' + stars;
+                    if (disc) oldLabel = '<span class="pkg-old">★ ' + p.stars + '</span>';
+                } else {
+                    priceLabel = (disc ? (Math.round(rub * 100) / 100) : p.price_rub) + ' ₽';
+                    if (disc) oldLabel = '<span class="pkg-old">' + p.price_rub + ' ₽</span>';
+                }
+
+                html += '<div class="pkg' + (p.popular ? ' popular' : '') + '" data-id="' + p.id + '">' +
+                        (p.popular ? '<div class="pkg-badge">Выгодно</div>' : '') +
+                        '<div class="pkg-name">' + p.name + '</div>' +
+                        '<div class="pkg-tokens">' + p.generations + '</div>' +
+                        '<div class="pkg-unit">генераций · ' + p.per_generation_rub + ' ₽ за штуку</div>' +
+                        '<div class="pkg-bonus">' + (p.bonus ? '+' + p.bonus + ' бонусных токенов' : '') + '</div>' +
+                        '<div class="pkg-price">' + priceLabel + oldLabel + '</div></div>';
+            }
+            box.innerHTML = html;
+
+            var cards = box.querySelectorAll('.pkg');
+            for (var j = 0; j < cards.length; j++) {
+                cards[j].addEventListener('click', function () {
+                    buyPackage(this.getAttribute('data-id'));
+                });
+            }
+        }
+
+        /* ---------------- Рефералка ---------------- */
+
+        function loadReferral() {
+            var userId = getTgUserId();
+            if (!userId) return;
+
+            fetch(API_BASE + "/referral?user_id=" + encodeURIComponent(userId))
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.ok) return;
+                    state.refLink = res.link;
+                    document.getElementById('refLink').innerText = res.link;
+                    document.getElementById('refBonus').innerText = res.bonus_generations;
+                    document.getElementById('refPromo').innerText = res.friend_promo;
+                    document.getElementById('refStats').innerText =
+                        'Приглашено: ' + res.invited + ' · оплатили: ' + res.rewarded;
+                })
+                .catch(function () {});
+        }
+
+        function shareReferral() {
+            var link = state.refLink;
+            if (!link) {
+                toast('Ссылка ещё не загрузилась', true);
+                return;
+            }
+            var text = 'Попробуй Mirana — фотосессия с твоим лицом за минуту';
+            var shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(link) +
+                           '&text=' + encodeURIComponent(text);
+            if (tg && tg.openTelegramLink) {
+                try { tg.openTelegramLink(shareUrl); return; } catch (e) {}
+            }
+            window.open(shareUrl, '_blank');
+        }
+
+        function attachReferralFromStart() {
+            var userId = getTgUserId();
+            if (!userId || !tg) return;
+
+            var startParam = '';
+            try { startParam = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ''; } catch (e) {}
+            if (!startParam || startParam.toLowerCase().indexOf('ref_') !== 0) return;
+
+            fetch(API_BASE + "/referral/attach", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId, start_param: startParam })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.ok) return;
+                    if (res.friend_promo) {
+                        document.getElementById('promoInput').value = res.friend_promo;
+                        applyPromo();
+                        toast('Промокод друга применён');
+                    }
+                })
+                .catch(function () {});
+        }
+
+        function setPromoStatus(text, isError) {            var el = document.getElementById('promoStatus');
+            el.innerText = text || '';
+            el.className = isError ? 'promo-status error' : 'promo-status';
+        }
+
+        function applyPromo() {
+            var code = document.getElementById('promoInput').value.trim();
+            if (!code) {
+                setPromoStatus('Введите промокод', true);
+                return;
+            }
+
+            var userId = getTgUserId();
+            if (!userId) {
+                setPromoStatus('Откройте приложение кнопкой из чата с ботом', true);
+                return;
+            }
+
+            setPromoStatus('Проверяю...', false);
+            fetch(API_BASE + "/promo", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: code, user_id: userId, init_data: getInitData() })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.ok) {
+                        state.promo = null;
+                        state.promoDiscount = 0;
+                        setPromoStatus((res && res.error) || 'Не удалось применить промокод', true);
+                        renderPackages();
+                        return;
+                    }
+                    state.promo = code.toUpperCase();
+                    state.promoDiscount = res.discount;
+                    setPromoStatus('Промокод применён: −' + res.discount + '%', false);
+                    renderPackages();
+                })
+                .catch(function () {
+                    setPromoStatus('Ошибка связи. Попробуйте ещё раз.', true);
+                });
+        }
+
+        function setMethod(method) {
+            state.method = method;
+
+            var buttons = document.querySelectorAll('.method');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].classList.toggle('active', buttons[i].getAttribute('data-method') === method);
+            }
+
+            document.getElementById('cardNote').style.display = (method === 'card') ? 'block' : 'none';
+            if (method !== 'sbp') hideSbp();
+            renderPackages();
+        }
+
+        /* ---------------- СБП по QR ---------------- */
+
+        function showSbp(payload) {
+            state.sbpPayload = payload;
+            document.getElementById('waitingSection').style.display = 'none';
+            document.getElementById('sbpSection').style.display = 'block';
+
+
+            document.getElementById('sbpSection').scrollIntoView({ behavior: 'smooth' });
+            renderQr(payload);
+            startSbpPolling();
+        }
+
+        function isDesktop() {
+            var platform = '';
+            try { platform = (tg && tg.platform) || ''; } catch (e) {}
+            if (platform === 'tdesktop' || platform === 'web' || platform === 'weba' || platform === 'macos') {
+                return true;
+            }
+            if (platform === 'ios' || platform === 'android') return false;
+            return !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+        }
+
+        function hideSbp() {
+            document.getElementById('sbpSection').style.display = 'none';
+            if (state.sbpTimer) {
+                clearInterval(state.sbpTimer);
+                state.sbpTimer = null;
+            }
+        }
+
+        function renderQr(payload) {
+            var img = document.getElementById('qrImg');
+            var fallback = document.getElementById('qrFallback');
+            fallback.style.display = 'none';
+            img.style.display = 'block';
+
+            img.onerror = function () {
+                img.style.display = 'none';
+                fallback.style.display = 'block';
+            };
+            img.onload = function () {
+                img.style.display = 'block';
+                fallback.style.display = 'none';
+            };
+            // QR рисует наш сервер — внешние библиотеки не нужны.
+            img.src = API_BASE + "/qr?data=" + encodeURIComponent(payload);
+        }
+
+        function startSbpPolling() {
+            if (state.sbpTimer) clearInterval(state.sbpTimer);
+            var startBalance = state.balance;
+            var deadline = Date.now() + 5 * 60 * 1000;
+
+            state.sbpTimer = setInterval(function () {
+                if (Date.now() > deadline) {
+                    clearInterval(state.sbpTimer);
+                    state.sbpTimer = null;
+                    return;
+                }
+                var userId = getTgUserId();
+                if (!userId) return;
+                fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId))
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (!data || data.ok === false) return;
+                        setBalance(data.balance);
+                        renderHistory(data.history || []);
+                        if (data.balance > startBalance) {
+                            clearInterval(state.sbpTimer);
+                            state.sbpTimer = null;
+                            hideSbp();
+                            toast('Токены зачислены на баланс');
+                        }
+                    })
+                    .catch(function () {});
+            }, 4000);
+        }
+
+        function buyPackage(packageId) {
+            var userId = getTgUserId();
+            if (!userId) {
+                showModal('Нужен Telegram', 'Откройте приложение кнопкой «Сделать фото» из чата с ботом.', 'Понятно', function () {}, false);
+                return;
+            }
+
+            setLoader('⏳ Готовим счёт...');
+            fetch(API_BASE + "/topup", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: userId,
+                    init_data: getInitData(),
+                    package_id: packageId,
+                    method: state.method,
+                    promo: state.promo
+                })
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+                .then(function (res) {
+                    setLoader(null);
+
+                    // СБП не подключён у магазина — не тупик, предлагаем карту.
+                    if (res.data && res.data.sbp_unavailable) {
+                        setMethod('card');
+                        toast('СБП пока недоступен — переключил на оплату картой', true);
+                        return;
+                    }
+
+                    // Промокод не подошёл — снимаем и показываем причину.
+                    if (res.data && res.data.promo_rejected) {
+                        state.promo = null;
+                        state.promoDiscount = 0;
+                        setPromoStatus(res.data.error || 'Промокод не подошёл', true);
+                        renderPackages();
+                        toast(res.data.error || 'Промокод не подошёл', true);
+                        return;
+                    }
+
+                    if (!res.ok || !res.data) {
+                        toast((res.data && res.data.error) || 'Не удалось выставить счёт', true);
+                        return;
+                    }
+                    if (res.data.invoice_url) {
+                        state.paymentUrl = res.data.invoice_url;
+                        state.isInvoice = true;
+                        // Счёт НЕ открываем сразу: сначала человек должен выключить VPN,
+                        // иначе ЮKassa покажет белый экран на вводе карты.
+                        showPayInstruction(packageId);
+                        return;
+                    }
+
+                    if (res.data.sbp_payload) {
+                        state.sbpPackageId = packageId;
+                        showSbp(res.data.sbp_payload);
+                        return;
+                    }
+                    if (res.data.payment_url) {
+                        state.paymentUrl = res.data.payment_url;
+                        state.isInvoice = false;
+                        document.getElementById('waitingSection').style.display = 'block';
+                        document.getElementById('vpnNote').style.display = 'block';
+                        document.getElementById('gotoPayBtn').style.display = 'block';
+                        document.getElementById('waitingHint').innerText =
+                            '1. Выключите VPN.\n2. Нажмите «Оплатить».\n3. Вернитесь — токены зачислятся сами.';
+                        document.getElementById('gotoPayBtn').innerText = 'Оплатить';
+                        document.getElementById('waitingSection').scrollIntoView({ behavior: 'smooth' });
+                        return;
+                    }
+                    toast('Сервер не вернул ссылку на оплату', true);
+                })
+                .catch(function () {
+                    setLoader(null);
+                    toast('Ошибка связи. Проверьте интернет.', true);
+                });
+        }
+
+        function showWallet() {
+            document.getElementById('catalogView').style.display = 'none';
+            document.getElementById('walletView').style.display = 'block';
+            document.getElementById('waitingSection').style.display = 'none';
+            document.getElementById('gotoPayBtn').style.display = 'block';
+            window.scrollTo(0, 0);
+            refreshWallet();
+        }
+
+        function hideWallet() {
+            document.getElementById('walletView').style.display = 'none';
+            document.getElementById('catalogView').style.display = 'block';
+            document.getElementById('waitingSection').style.display = 'none';
+            document.getElementById('gotoPayBtn').style.display = 'block';
+            hideSbp();
+        }
+
+        document.getElementById('walletBtn').addEventListener('click', showWallet);
+        document.getElementById('topupBtn').addEventListener('click', showWallet);
+        document.getElementById('backBtn').addEventListener('click', hideWallet);
+
+        document.getElementById('openBankBtn').addEventListener('click', function () {
+            var userId = getTgUserId();
+            if (!userId || !state.sbpPackageId) {
+                toast('Выберите пакет заново', true);
+                return;
+            }
+
+            setLoader('⏳ Готовим оплату...');
+            fetch(API_BASE + "/topup", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: userId,
+                    init_data: getInitData(),
+                    package_id: state.sbpPackageId,
+                    method: 'sbp_page',
+                    promo: state.promo
+                })
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+                .then(function (res) {
+                    setLoader(null);
+                    if (!res.ok || !res.data || !res.data.payment_url) {
+                        toast((res.data && res.data.error) || 'Не удалось открыть оплату', true);
+                        return;
+                    }
+                    state.paymentUrl = res.data.payment_url;
+                    state.isInvoice = false;
+                    openPaymentUrl(res.data.payment_url);
+                    toast('Открыли страницу оплаты');
+                    startSbpPolling();
+                })
+                .catch(function () {
+                    setLoader(null);
+                    toast('Ошибка связи. Попробуйте ещё раз.', true);
+                });
+        });
+
+        document.getElementById('checkPaidBtn').addEventListener('click', function () {
+            refreshWallet();
+            toast('Проверяю оплату...');
+        });
+
+        document.getElementById('promoBtn').addEventListener('click', applyPromo);
+        document.getElementById('promoInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') applyPromo();
+        });
+        document.getElementById('refShareBtn').addEventListener('click', shareReferral);
+
+        (function bindMethods() {
+            var buttons = document.querySelectorAll('.method');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].addEventListener('click', function () {
+                    setMethod(this.getAttribute('data-method'));
+                });
+            }
+        })();
+
+        /* ---------------- Генерация ---------------- */
+
+        document.getElementById('payBtn').addEventListener('click', function () {
+            if (!state.compressedBase64) return;
+
+            var userId = getTgUserId();
+            if (!userId) {
+                showAlertSafe(
+                    'Не удалось определить пользователя Telegram.\n\n' +
+                    'Откройте приложение кнопкой «Сделать фото» в чате с ботом.'
+                );
+                showError('user_id не получен. Telegram.WebApp: ' + (window.Telegram ? 'есть' : 'нет') +
+                          ', initData: ' + (getInitData() ? 'есть' : 'пусто'));
+                return;
+            }
+
+            showError('');
+            document.getElementById('payBtn').disabled = true;
+            setLoader('⏳ Создаём фото...');
+
+            var body = {
+                user_id: userId,
+                init_data: getInitData(),
+                template_id: state.selectedTemplateId,
+                image_base64: state.compressedBase64,
+                kind: 'simple',
+                custom_hair_color: document.getElementById('hairColorCheckbox').checked
+                    ? document.getElementById('hairColor').value : null,
+                custom_hair_style: document.getElementById('hairStyleCheckbox').checked
+                    ? document.getElementById('hairStyle').value : null,
+                custom_body: document.getElementById('bodyCheckbox').checked
+                    ? document.getElementById('bodyType').value : null
+            };
+
+            fetch(API_BASE + "/generate", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+                .then(function (res) {
+                    document.getElementById('payBtn').disabled = false;
+                    setLoader(null);
+
+                    if (res.status === 402) {
+                        var shortage = (res.data && res.data.shortage) || state.cost;
+                        showModal(
+                            'Недостаточно токенов',
+                            'На балансе <b>' + ((res.data && res.data.balance) || 0) + '</b> токенов, ' +
+                            'а нужно <b>' + ((res.data && res.data.cost) || state.cost) + '</b>.<br>' +
+                            'Не хватает ' + shortage + '. Пополните кошелёк — токены не сгорают.',
+                            'Пополнить кошелёк',
+                            showWallet
+                        );
+                        return;
+                    }
+
+                    if (!res.ok) {
+                        var msg = (res.data && res.data.error) || 'Не удалось создать фото';
+                        showError('HTTP ' + res.status + '\n' + msg);
+                        toast(msg, true);
+                        return;
+                    }
+
+                    if (res.data && res.data.balance !== undefined) setBalance(res.data.balance);
+                    state.jobId = (res.data && res.data.job_id) || null;
+                    toast('Готовлю фото…');
+                    showJobProgress();
+                })
+                .catch(function () {
+                    document.getElementById('payBtn').disabled = false;
+                    setLoader(null);
+                    showError('Ошибка связи с сервером. Проверьте интернет и попробуйте снова.');
+                    toast('Ошибка связи', true);
+                });
+        });
+
+        /* ---------------- Старт ---------------- */
+
+        function loadConfig() {
+            return fetch(API_BASE + "/config")
+                .then(function (r) { return r.json(); })
+                .then(function (cfg) {
+                    if (!cfg) return;
+                    if (cfg.packages) {
+                        state.packages = cfg.packages;
+                    }
+                    if (cfg.stars_enabled === false) {
+                        document.getElementById('starsMethod').hidden = true;
+                    } else {
+                        state.starsEnabled = true;
+                        document.getElementById('starsMethod').hidden = false;
+                    }
+                    if (cfg.fiat_enabled === false) {
+                        state.fiatEnabled = false;
+                        var cardBtn = document.querySelector('.method[data-method="card"]');
+                        if (cardBtn) cardBtn.hidden = true;
+                        var sbpBtnOff = document.querySelector('.method[data-method="sbp"]');
+                        if (sbpBtnOff) sbpBtnOff.hidden = true;
+                        document.getElementById('cardNote').style.display = 'none';
+                        setMethod('stars');
+                    } else if (cfg.sbp_enabled === false) {
+                        var sbpBtn = document.querySelector('.method[data-method="sbp"]');
+                        if (sbpBtn) sbpBtn.hidden = true;
+                        setMethod('card');
+                    }
+                    if (cfg.costs && cfg.costs.simple) {
+                        state.cost = cfg.costs.simple.cost;
+                        document.getElementById('walletCost').innerText = state.cost;
+                        document.getElementById('priceTag').innerText = 'Стоимость: ' + state.cost + ' токенов';
+                    }
+                    renderPackages();
+                })
+                .catch(function () {});
+        }
+
+        /* ---------------- Статус заказа и поддержка ---------------- */
+
+        function showJobProgress() {
+            document.getElementById('waitingSection').style.display = 'none';
+            hideSbp();
+            var section = document.getElementById('jobSection');
+            section.style.display = 'block';
+            document.getElementById('jobSpinner').innerText = '⏳';
+            document.getElementById('jobTitle').innerText = 'Готовлю фото…';
+            document.getElementById('jobSub').innerText =
+                'Обычно это занимает 20–40 секунд. Можно свернуть приложение — фото придёт в чат.';
+            document.getElementById('supportBtn').style.display = 'block';
+            section.scrollIntoView({ behavior: 'smooth' });
+            pollJob();
+        }
+
+        function pollJob() {
+            if (state.jobTimer) clearInterval(state.jobTimer);
+            if (!state.jobId) return;
+
+            var attempts = 0;
+            state.jobTimer = setInterval(function () {
+                attempts++;
+                if (attempts > 60) {
+                    clearInterval(state.jobTimer);
+                    state.jobTimer = null;
+                    jobFailed('Долго не отвечает. Напишите в поддержку — разберёмся.');
+                    return;
+                }
+
+                fetch(API_BASE + "/order_status?job_id=" + encodeURIComponent(state.jobId))
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.ok) return;
+                        if (res.status === 'done') {
+                            clearInterval(state.jobTimer);
+                            state.jobTimer = null;
+                            jobDone();
+                        } else if (res.status === 'failed') {
+                            clearInterval(state.jobTimer);
+                            state.jobTimer = null;
+                            jobFailed('Не получилось создать фото. Токены вернулись на баланс.');
+                            refreshWallet();
+                        }
+                    })
+                    .catch(function () {});
+            }, 3000);
+        }
+
+        function jobDone() {
+            document.getElementById('jobSpinner').innerText = '✅';
+            document.getElementById('jobTitle').innerText = 'Фото готово!';
+            document.getElementById('jobSub').innerText =
+                'Отправил его в чат с ботом. Если не видно — вернитесь в чат.';
+            document.getElementById('supportBtn').style.display = 'none';
+            refreshWallet();
+        }
+
+        function jobFailed(message) {
+            document.getElementById('jobSpinner').innerText = '⚠️';
+            document.getElementById('jobTitle').innerText = 'Что-то пошло не так';
+            document.getElementById('jobSub').innerText = message;
+            document.getElementById('supportBtn').style.display = 'block';
+        }
+
+        function sendSupport() {
+            var userId = getTgUserId();
+            if (!userId) {
+                showAlertSafe('Откройте приложение кнопкой из чата с ботом.');
+                return;
+            }
+            document.getElementById('supportBtn').disabled = true;
+            fetch(API_BASE + "/support", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: userId,
+                    job_id: state.jobId || '',
+                    text: document.getElementById('jobTitle').innerText + '. ' +
+                          document.getElementById('jobSub').innerText
+                })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function () {
+                    toast('Обращение отправлено, ответим в чате');
+                    document.getElementById('supportBtn').disabled = false;
+                })
+                .catch(function () {
+                    toast('Не удалось отправить. Напишите боту /start', true);
+                    document.getElementById('supportBtn').disabled = false;
+                });
+        }
+
+        document.getElementById('supportBtn').addEventListener('click', sendSupport);
+
+        loadTemplates();
+        loadConfig().then(refreshWallet).then(loadReferral);
+        attachReferralFromStart();
+    </script>
+</body>
+</html>
