@@ -791,6 +791,26 @@
 
         /* ---------------- Галерея ---------------- */
 
+        /* Ссылка из бота: ?t=42 или startapp=obra_42 — сразу открываем нужный образ. */
+        var startTemplateId = null;
+        (function () {
+            try {
+                var param = new URLSearchParams(window.location.search).get('t');
+                if (!param && tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+                    var m = /^obra_(\d+)$/.exec(String(tg.initDataUnsafe.start_param));
+                    if (m) param = m[1];
+                }
+                if (param) startTemplateId = parseInt(param, 10) || null;
+            } catch (e) {}
+        })();
+
+        function openStartTemplate() {
+            if (!startTemplateId) return;
+            var id = startTemplateId;
+            startTemplateId = null;
+            setTimeout(function () { openTemplatePreview(id, null); }, 300);
+        }
+
         function loadTemplates() {
             document.getElementById('gallery').innerHTML =
                 '<div class="empty">Загружаю шаблоны…</div>';
@@ -802,6 +822,7 @@
                     state.templates = res.templates || [];
                     state.categories = res.categories || [];
                     renderGallery();
+                    openStartTemplate();
                 })
                 .catch(function () {
                     document.getElementById('gallery').innerHTML =
@@ -1796,7 +1817,15 @@
 
                     if (!res.ok) {
                         var msg = (res.data && res.data.error) || 'Не удалось создать фото';
-                        showError('HTTP ' + res.status + '\n' + msg);
+                        if (res.status === 422) {
+                            var num = parseInt((res.data && res.data.photo) || 1, 10) || 1;
+                            state.warnings[num - 1] = 'это фото не подошло — замените';
+                            renderPhotos();
+                            showError(msg);
+                            toast('Фото ' + num + ' не подошло', true);
+                            return;
+                        }
+                        showError(msg);
                         toast(msg, true);
                         return;
                     }
