@@ -399,6 +399,10 @@
         }
         #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
         #toast.error { border-color: rgba(200,60,50,.55); color: #F0A79E; }
+    .people-hint{ margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: #E8C87A; text-align: center; }
+    .people-hint b{ color: #fff; }
+    .photos-strip{ display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+    .photos-strip img{ width: 62px; height: 78px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(201,168,106,.55); }
     </style>
 </head>
 <body>
@@ -440,7 +444,7 @@
                 <select id="bodyType" class="select-box"><option value="slim">Стройная (42-44)</option><option value="average">Среднее (46-48)</option><option value="curvy">Пышные формы (50+)</option></select>
             </div>
 
-            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
 
             <details class="guide">
                 <summary>Как выбрать фото</summary>
@@ -479,6 +483,8 @@
             <button class="upload-btn" id="uploadBtn">Выбрать фото</button>
             <img id="preview" alt="Ваше фото" />
             <button id="resetBtn">Выбрать другое фото</button>
+            <div class="people-hint" id="peopleHint" hidden></div>
+            <div class="photos-strip" id="photosStrip"></div>
 
             <div class="price-tag" id="priceTag">Стоимость: 50 токенов</div>
             <button id="payBtn">Сгенерировать</button>
@@ -601,6 +607,8 @@
         var state = {
             selectedTemplateId: null,
             compressedBase64: null,
+            photos: [],
+            people: 1,
             paymentUrl: null,
             isInvoice: false,
             balance: 0,
@@ -776,7 +784,63 @@
             showError('');
             state.compressedBase64 = null;
 
+            var picked = null;
+            for (var k = 0; k < state.templates.length; k++) {
+                if (state.templates[k].id === id) { picked = state.templates[k]; break; }
+            }
+            state.people = (picked && picked.people) ? picked.people : 1;
+            state.photos = [];
+            renderPhotos();
+
             document.getElementById('actionSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        /* ---------------- Фото: одна или несколько ---------------- */
+
+        function totalCost() {
+            return (state.cost || 50) * (state.people || 1);
+        }
+
+        function updatePriceTag() {
+            var tag = document.getElementById('priceTag');
+            tag.innerText = state.people > 1
+                ? 'Стоимость: ' + totalCost() + ' токенов (' + state.people + ' × ' + state.cost + ')'
+                : 'Стоимость: ' + totalCost() + ' токенов';
+        }
+
+        function renderPhotos() {
+            var strip = document.getElementById('photosStrip');
+            var hint = document.getElementById('peopleHint');
+            strip.innerHTML = '';
+            for (var i = 0; i < state.photos.length; i++) {
+                var im = document.createElement('img');
+                im.src = 'data:image/jpeg;base64,' + state.photos[i];
+                im.alt = 'Фото ' + (i + 1);
+                strip.appendChild(im);
+            }
+            var complete = state.photos.length >= state.people;
+
+            if (state.people > 1) {
+                hint.hidden = false;
+                hint.innerHTML = complete
+                    ? 'Все <b>' + state.people + ' фото</b> на месте — номера людей совпадут с кадром.'
+                    : 'Нужно <b>' + state.people + ' фото</b> — по одному на каждого человека.<br>'
+                      + 'Загружено ' + state.photos.length + ' из ' + state.people
+                      + '. Порядок загрузки = номера людей на фото.';
+            } else {
+                hint.hidden = true;
+            }
+
+            var uploadBtn = document.getElementById('uploadBtn');
+            uploadBtn.innerText = (state.photos.length && !complete)
+                ? 'Добавить фото ' + (state.photos.length + 1) + ' из ' + state.people
+                : 'Выбрать фото';
+            uploadBtn.style.display = complete ? 'none' : 'block';
+            document.getElementById('resetBtn').style.display = state.photos.length ? 'block' : 'none';
+            document.getElementById('payBtn').style.display = complete ? 'block' : 'none';
+            document.getElementById('priceTag').style.display = complete ? 'block' : 'none';
+            if (complete) updatePriceTag();
+            else document.getElementById('preview').style.display = state.photos.length ? 'block' : 'none';
         }
 
         /* ---------------- Фото ---------------- */
@@ -786,61 +850,84 @@
         document.getElementById('bodyCheckbox').addEventListener('change', function (e) { document.getElementById('bodyType').style.display = e.target.checked ? 'block' : 'none'; });
 
         document.getElementById('uploadBtn').addEventListener('click', function () { document.getElementById('fileInput').click(); });
-        document.getElementById('resetBtn').addEventListener('click', function () { document.getElementById('fileInput').click(); });
+        document.getElementById('resetBtn').addEventListener('click', function () {
+            state.photos = [];
+            state.compressedBase64 = null;
+            document.getElementById('preview').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+            renderPhotos();
+        });
 
         document.getElementById('fileInput').addEventListener('change', function (event) {
-            var file = event.target.files[0];
-            if (!file) return;
+            var files = event.target.files;
+            if (!files || !files.length) return;
 
             showError('');
+            var queue = [];
+            for (var f = 0; f < files.length; f++) {
+                if (state.photos.length + queue.length >= state.people) break;
+                queue.push(files[f]);
+            }
+            if (!queue.length) {
+                toast('Уже загружено ' + state.people + ' фото', true);
+                return;
+            }
+
             setLoader('⏳ Готовим фото...');
+            var index = 0;
 
-            var reader = new FileReader();
-            reader.onload = function (e) {
-                var img = new Image();
-                img.onload = function () {
-                    var max_size = 1280;
-                    var width = img.width;
-                    var height = img.height;
-                    if (width > height) {
-                        if (width > max_size) { height = Math.round(height * max_size / width); width = max_size; }
-                    } else {
-                        if (height > max_size) { width = Math.round(width * max_size / height); height = max_size; }
-                    }
-
-                    var canvas = document.createElement('canvas');
-                    canvas.width = width;
-                    canvas.height = height;
-                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-
-                    var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                    state.compressedBase64 = dataUrl.split(',')[1];
-
-                    // Маленькое фото — честно предупреждаем: лицо выйдет мыльным.
-                    if (Math.max(img.width, img.height) < 400) {
-                        toast('Фото маленькое — лицо может получиться размытым', true);
-                    }
-
-                    document.getElementById('preview').src = dataUrl;
-                    document.getElementById('preview').style.display = 'block';
-                    document.getElementById('uploadBtn').style.display = 'none';
-                    document.getElementById('resetBtn').style.display = 'block';
-                    document.getElementById('priceTag').innerText = 'Стоимость: ' + state.cost + ' токенов';
-                    document.getElementById('priceTag').style.display = 'block';
-                    document.getElementById('payBtn').style.display = 'block';
+            function next() {
+                if (index >= queue.length) {
                     setLoader(null);
+                    document.getElementById('fileInput').value = '';
+                    renderPhotos();
+                    return;
+                }
+                var file = queue[index++];
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    var img = new Image();
+                    img.onload = function () {
+                        var max_size = 1280;
+                        var width = img.width;
+                        var height = img.height;
+                        if (width > height) {
+                            if (width > max_size) { height = Math.round(height * max_size / width); width = max_size; }
+                        } else {
+                            if (height > max_size) { width = Math.round(width * max_size / height); height = max_size; }
+                        }
+
+                        var canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+                        var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        state.photos.push(dataUrl.split(',')[1]);
+                        state.compressedBase64 = state.photos[0];
+
+                        document.getElementById('preview').src = dataUrl;
+                        document.getElementById('preview').style.display = 'block';
+
+                        if (Math.max(img.width, img.height) < 400) {
+                            toast('Фото маленькое — лицо может получиться размытым', true);
+                        }
+                        next();
+                    };
+                    img.onerror = function () {
+                        setLoader(null);
+                        showError('Не удалось открыть выбранный файл. Попробуйте другое фото.');
+                    };
+                    img.src = e.target.result;
                 };
-                img.onerror = function () {
+                reader.onerror = function () {
                     setLoader(null);
-                    showError('Не удалось открыть выбранный файл. Попробуйте другое фото.');
+                    showError('Не удалось прочитать файл. Попробуйте другое фото.');
                 };
-                img.src = e.target.result;
-            };
-            reader.onerror = function () {
-                setLoader(null);
-                showError('Не удалось прочитать файл. Попробуйте другое фото.');
-            };
-            reader.readAsDataURL(file);
+                reader.readAsDataURL(file);
+            }
+
+            next();
         });
 
         /* ---------------- Оплата ---------------- */
@@ -1339,7 +1426,7 @@
         /* ---------------- Генерация ---------------- */
 
         document.getElementById('payBtn').addEventListener('click', function () {
-            if (!state.compressedBase64) return;
+            if (!state.photos.length) return;
 
             var userId = getTgUserId();
             if (!userId) {
@@ -1360,7 +1447,8 @@
                 user_id: userId,
                 init_data: getInitData(),
                 template_id: state.selectedTemplateId,
-                image_base64: state.compressedBase64,
+                image_base64: state.photos[0],
+                images_base64: state.photos,
                 kind: 'simple',
                 custom_hair_color: document.getElementById('hairColorCheckbox').checked
                     ? document.getElementById('hairColor').value : null,
