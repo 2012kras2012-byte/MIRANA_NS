@@ -422,6 +422,7 @@
     .people-ref-text{ font-size: 12px; line-height: 1.45; color: #B9AE9E; }
     .people-ref-text b{ color: #E8C87A; }
     .photo-slots{ display: flex; gap: 10px; margin: 0 0 12px; }
+    .people-ref[hidden], .photo-slots[hidden]{ display: none !important; }
     .slot{ flex: 1; min-width: 0; }
     .slot-head{ font-size: 12px; color: #E8C87A; text-align: center; margin-bottom: 6px; }
     .slot-thumb{ position: relative; width: 100%; aspect-ratio: 4/5; border-radius: 10px; background: #1d1a16; border: 1px dashed rgba(201,168,106,.45); display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -457,6 +458,7 @@
         <div class="gallery" id="gallery"></div>
 
         <div class="action-section" id="actionSection" style="display:none;">
+            <div id="settingsBlock">
             <h3>Настройки</h3>
             <div class="setting-group">
                 <label class="checkbox-label"><input type="checkbox" id="hairColorCheckbox">Сменить цвет волос</label>
@@ -469,6 +471,8 @@
             <div class="setting-group">
                 <label class="checkbox-label"><input type="checkbox" id="bodyCheckbox">Изменить телосложение</label>
                 <select id="bodyType" class="select-box"><option value="slim">Стройная (42-44)</option><option value="average">Среднее (46-48)</option><option value="curvy">Пышные формы (50+)</option></select>
+            </div>
+
             </div>
 
             <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
@@ -832,21 +836,12 @@
                 desc.hidden = true;
             }
 
-            var marks = document.getElementById('tplMarks');
-            marks.innerHTML = '';
-            var pts = tpl.points || [];
-            for (var k = 0; k < pts.length; k++) {
-                var dot = document.createElement('span');
-                dot.className = 'tpl-mark';
-                dot.textContent = k + 1;
-                dot.style.left = pts[k][0] + '%';
-                dot.style.top = pts[k][1] + '%';
-                marks.appendChild(dot);
-            }
+            document.getElementById('tplMarks').innerHTML = '';
 
             var people = tpl.people || 1;
             document.getElementById('tplNote').innerHTML = people > 1
-                ? 'Номера на фото — это порядок загрузки. Нужно <b>' + people + ' фото</b>, по одному на каждого человека.'
+                ? 'В этом образе <b>' + people + ' человека</b> — понадобится по одному фото на каждого. '
+                  + 'В следующем шаге покажем, кто из них кто.'
                 : 'Нужно <b>одно фото</b> — лицо крупно, без очков и головного убора.';
 
             document.getElementById('tplModal').hidden = false;
@@ -913,9 +908,7 @@
 
         function updatePriceTag() {
             var tag = document.getElementById('priceTag');
-            tag.innerText = state.people > 1
-                ? 'Стоимость: ' + totalCost() + ' токенов (' + state.people + ' × ' + state.cost + ')'
-                : 'Стоимость: ' + totalCost() + ' токенов';
+            tag.innerText = 'Стоимость: ' + totalCost() + ' токенов';
         }
 
         function renderPhotos() {
@@ -931,6 +924,9 @@
 
             var people = state.people || 1;
             strip.style.display = 'none';
+
+            var settings = document.getElementById('settingsBlock');
+            if (settings) settings.style.display = people > 1 ? 'none' : 'block';
 
             if (people <= 1) {
                 ref.hidden = true;
