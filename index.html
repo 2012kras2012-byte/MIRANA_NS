@@ -415,6 +415,21 @@
     .tpl-note{ margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #E8C87A; }
     .tpl-pick{ width: 100%; padding: 15px; border: 0; border-radius: 14px; background: linear-gradient(135deg,#D8B571,#B08B4F); color: #1a1409; font-weight: 700; font-size: 16px; }
     .tpl-cancel{ width: 100%; margin-top: 8px; padding: 12px; border: 0; background: transparent; color: #8d8578; font-size: 14px; }
+    .people-ref{ display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 14px; }
+    .people-ref-photo{ position: relative; flex: none; width: 96px; aspect-ratio: 4/5; border-radius: 10px; overflow: hidden; background: #0d0c0b; }
+    .people-ref-photo img{ width: 100%; height: 100%; object-fit: cover; display: block; }
+    .people-ref .tpl-mark{ width: 20px; height: 20px; font-size: 11px; }
+    .people-ref-text{ font-size: 12px; line-height: 1.45; color: #B9AE9E; }
+    .people-ref-text b{ color: #E8C87A; }
+    .photo-slots{ display: flex; gap: 10px; margin: 0 0 12px; }
+    .slot{ flex: 1; min-width: 0; }
+    .slot-head{ font-size: 12px; color: #E8C87A; text-align: center; margin-bottom: 6px; }
+    .slot-thumb{ position: relative; width: 100%; aspect-ratio: 4/5; border-radius: 10px; background: #1d1a16; border: 1px dashed rgba(201,168,106,.45); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .slot-thumb img{ width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slot-thumb span{ font-size: 22px; color: #8d8578; }
+    .slot-thumb.filled{ border-style: solid; }
+    .slot-btn{ width: 100%; margin-top: 6px; padding: 9px 4px; border: 0; border-radius: 9px; background: rgba(201,168,106,.14); color: #E8C87A; font-size: 12px; font-weight: 600; }
+    .slot-btn:active{ background: rgba(201,168,106,.26); }
     </style>
 </head>
 <body>
@@ -495,6 +510,14 @@
             <button class="upload-btn" id="uploadBtn">Выбрать фото</button>
             <img id="preview" alt="Ваше фото" />
             <button id="resetBtn">Выбрать другое фото</button>
+            <div class="people-ref" id="peopleRef" hidden>
+                <div class="people-ref-photo">
+                    <img id="peopleRefImg" alt="Образ">
+                    <div class="tpl-marks" id="peopleRefMarks"></div>
+                </div>
+                <div class="people-ref-text" id="peopleRefText"></div>
+            </div>
+            <div class="photo-slots" id="photoSlots" hidden></div>
             <div class="people-hint" id="peopleHint" hidden></div>
             <div class="photos-strip" id="photosStrip"></div>
 
@@ -621,6 +644,8 @@
             compressedBase64: null,
             photos: [],
             people: 1,
+            template: null,
+            slot: 0,
             paymentUrl: null,
             isInvoice: false,
             balance: 0,
@@ -872,7 +897,9 @@
                 if (state.templates[k].id === id) { picked = state.templates[k]; break; }
             }
             state.people = (picked && picked.people) ? picked.people : 1;
+            state.template = picked;
             state.photos = [];
+            for (var s = 0; s < state.people; s++) { state.photos.push(null); }
             renderPhotos();
 
             document.getElementById('actionSection').scrollIntoView({ behavior: 'smooth' });
@@ -892,38 +919,91 @@
         }
 
         function renderPhotos() {
-            var strip = document.getElementById('photosStrip');
             var hint = document.getElementById('peopleHint');
-            strip.innerHTML = '';
-            for (var i = 0; i < state.photos.length; i++) {
-                var im = document.createElement('img');
-                im.src = 'data:image/jpeg;base64,' + state.photos[i];
-                im.alt = 'Фото ' + (i + 1);
-                strip.appendChild(im);
-            }
-            var complete = state.photos.length >= state.people;
-
-            if (state.people > 1) {
-                hint.hidden = false;
-                hint.innerHTML = complete
-                    ? 'Все <b>' + state.people + ' фото</b> на месте — номера людей совпадут с кадром.'
-                    : 'Нужно <b>' + state.people + ' фото</b> — по одному на каждого человека.<br>'
-                      + 'Загружено ' + state.photos.length + ' из ' + state.people
-                      + '. Порядок загрузки = номера людей на фото.';
-            } else {
-                hint.hidden = true;
-            }
-
+            var ref = document.getElementById('peopleRef');
+            var slots = document.getElementById('photoSlots');
+            var strip = document.getElementById('photosStrip');
             var uploadBtn = document.getElementById('uploadBtn');
-            uploadBtn.innerText = (state.photos.length && !complete)
-                ? 'Добавить фото ' + (state.photos.length + 1) + ' из ' + state.people
-                : 'Выбрать фото';
-            uploadBtn.style.display = complete ? 'none' : 'block';
-            document.getElementById('resetBtn').style.display = state.photos.length ? 'block' : 'none';
-            document.getElementById('payBtn').style.display = complete ? 'block' : 'none';
-            document.getElementById('priceTag').style.display = complete ? 'block' : 'none';
+            var preview = document.getElementById('preview');
+            var resetBtn = document.getElementById('resetBtn');
+            var payBtn = document.getElementById('payBtn');
+            var priceTag = document.getElementById('priceTag');
+
+            var people = state.people || 1;
+            strip.style.display = 'none';
+
+            if (people <= 1) {
+                ref.hidden = true;
+                slots.hidden = true;
+                var has = !!state.photos[0];
+                uploadBtn.style.display = has ? 'none' : 'block';
+                uploadBtn.innerText = 'Выбрать фото';
+                preview.style.display = has ? 'block' : 'none';
+                if (has) preview.src = 'data:image/jpeg;base64,' + state.photos[0];
+                resetBtn.style.display = has ? 'block' : 'none';
+                payBtn.style.display = has ? 'block' : 'none';
+                priceTag.style.display = has ? 'block' : 'none';
+                hint.hidden = true;
+                if (has) updatePriceTag();
+                return;
+            }
+
+            uploadBtn.style.display = 'none';
+            preview.style.display = 'none';
+            resetBtn.style.display = 'none';
+
+            var tpl = state.template;
+            if (tpl) {
+                document.getElementById('peopleRefImg').src = API_ORIGIN + tpl.url;
+                var rm = document.getElementById('peopleRefMarks');
+                rm.innerHTML = '';
+                var pts = tpl.points || [];
+                for (var k = 0; k < pts.length; k++) {
+                    var d = document.createElement('span');
+                    d.className = 'tpl-mark';
+                    d.textContent = k + 1;
+                    d.style.left = pts[k][0] + '%';
+                    d.style.top = pts[k][1] + '%';
+                    rm.appendChild(d);
+                }
+                document.getElementById('peopleRefText').innerHTML =
+                    'Порядок как на фото: <b>1</b> — первый человек, <b>' + people +
+                    '</b> — последний. Загрузите каждое фото в свою ячейку — можно менять местами как угодно, номера не сдвинутся.';
+            }
+            ref.hidden = false;
+
+            var html = '';
+            var filled = 0;
+            for (var i = 0; i < people; i++) {
+                var src = state.photos[i];
+                if (src) filled++;
+                html += '<div class="slot">'
+                    + '<div class="slot-head">Фото ' + (i + 1) + '</div>'
+                    + '<div class="slot-thumb' + (src ? ' filled' : '') + '">'
+                    + (src ? '<img src="data:image/jpeg;base64,' + src + '">' : '<span>+</span>')
+                    + '</div>'
+                    + '<button class="slot-btn" data-slot="' + i + '">'
+                    + (src ? 'Заменить' : 'Загрузить') + '</button>'
+                    + '</div>';
+            }
+            slots.innerHTML = html;
+            slots.hidden = false;
+
+            var buttons = slots.querySelectorAll('.slot-btn');
+            for (var b = 0; b < buttons.length; b++) {
+                buttons[b].addEventListener('click', function () {
+                    pickPhoto(parseInt(this.getAttribute('data-slot'), 10));
+                });
+            }
+
+            var complete = filled === people;
+            hint.hidden = false;
+            hint.innerHTML = complete
+                ? 'Все <b>' + people + ' фото</b> на месте. Можно заменить любое, остальные останутся на своих местах.'
+                : 'Загружено <b>' + filled + ' из ' + people + '</b>. Номер ячейки = номер человека на фото.';
+            payBtn.style.display = complete ? 'block' : 'none';
+            priceTag.style.display = complete ? 'block' : 'none';
             if (complete) updatePriceTag();
-            else document.getElementById('preview').style.display = state.photos.length ? 'block' : 'none';
         }
 
         /* ---------------- Фото ---------------- */
@@ -932,85 +1012,77 @@
         document.getElementById('hairStyleCheckbox').addEventListener('change', function (e) { document.getElementById('hairStyle').style.display = e.target.checked ? 'block' : 'none'; });
         document.getElementById('bodyCheckbox').addEventListener('change', function (e) { document.getElementById('bodyType').style.display = e.target.checked ? 'block' : 'none'; });
 
-        document.getElementById('uploadBtn').addEventListener('click', function () { document.getElementById('fileInput').click(); });
+        document.getElementById('uploadBtn').addEventListener('click', function () { pickPhoto(0); });
         document.getElementById('resetBtn').addEventListener('click', function () {
             state.photos = [];
+            for (var s = 0; s < (state.people || 1); s++) { state.photos.push(null); }
             state.compressedBase64 = null;
             document.getElementById('preview').style.display = 'none';
             document.getElementById('fileInput').value = '';
             renderPhotos();
         });
 
+        function pickPhoto(slot) {
+            state.slot = slot || 0;
+            var input = document.getElementById('fileInput');
+            input.value = '';
+            input.click();
+        }
+
         document.getElementById('fileInput').addEventListener('change', function (event) {
-            var files = event.target.files;
-            if (!files || !files.length) return;
+            var file = event.target.files && event.target.files[0];
+            if (!file) return;
 
             showError('');
-            var queue = [];
-            for (var f = 0; f < files.length; f++) {
-                if (state.photos.length + queue.length >= state.people) break;
-                queue.push(files[f]);
-            }
-            if (!queue.length) {
-                toast('Уже загружено ' + state.people + ' фото', true);
-                return;
-            }
-
             setLoader('⏳ Готовим фото...');
-            var index = 0;
 
-            function next() {
-                if (index >= queue.length) {
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                var img = new Image();
+                img.onload = function () {
+                    var max_size = 1280;
+                    var width = img.width;
+                    var height = img.height;
+                    if (width > height) {
+                        if (width > max_size) { height = Math.round(height * max_size / width); width = max_size; }
+                    } else {
+                        if (height > max_size) { width = Math.round(width * max_size / height); height = max_size; }
+                    }
+
+                    var canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+                    var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    var b64 = dataUrl.split(',')[1];
+                    var slot = state.slot || 0;
+
+                    if ((state.people || 1) > 1) {
+                        state.photos[slot] = b64;
+                    } else {
+                        state.photos = [b64];
+                    }
+                    state.compressedBase64 = state.photos[0] || b64;
+
+                    if (Math.max(img.width, img.height) < 400) {
+                        toast('Фото маленькое — лицо может получиться размытым', true);
+                    }
                     setLoader(null);
                     document.getElementById('fileInput').value = '';
                     renderPhotos();
-                    return;
-                }
-                var file = queue[index++];
-                var reader = new FileReader();
-                reader.onload = function (e) {
-                    var img = new Image();
-                    img.onload = function () {
-                        var max_size = 1280;
-                        var width = img.width;
-                        var height = img.height;
-                        if (width > height) {
-                            if (width > max_size) { height = Math.round(height * max_size / width); width = max_size; }
-                        } else {
-                            if (height > max_size) { width = Math.round(width * max_size / height); height = max_size; }
-                        }
-
-                        var canvas = document.createElement('canvas');
-                        canvas.width = width;
-                        canvas.height = height;
-                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-
-                        var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                        state.photos.push(dataUrl.split(',')[1]);
-                        state.compressedBase64 = state.photos[0];
-
-                        document.getElementById('preview').src = dataUrl;
-                        document.getElementById('preview').style.display = 'block';
-
-                        if (Math.max(img.width, img.height) < 400) {
-                            toast('Фото маленькое — лицо может получиться размытым', true);
-                        }
-                        next();
-                    };
-                    img.onerror = function () {
-                        setLoader(null);
-                        showError('Не удалось открыть выбранный файл. Попробуйте другое фото.');
-                    };
-                    img.src = e.target.result;
                 };
-                reader.onerror = function () {
+                img.onerror = function () {
                     setLoader(null);
-                    showError('Не удалось прочитать файл. Попробуйте другое фото.');
+                    showError('Не удалось открыть выбранный файл. Попробуйте другое фото.');
                 };
-                reader.readAsDataURL(file);
-            }
-
-            next();
+                img.src = e.target.result;
+            };
+            reader.onerror = function () {
+                setLoader(null);
+                showError('Не удалось прочитать файл. Попробуйте другое фото.');
+            };
+            reader.readAsDataURL(file);
         });
 
         /* ---------------- Оплата ---------------- */
@@ -1509,7 +1581,9 @@
         /* ---------------- Генерация ---------------- */
 
         document.getElementById('payBtn').addEventListener('click', function () {
-            if (!state.photos.length) return;
+            var filledSlots = 0;
+            for (var ps = 0; ps < state.photos.length; ps++) { if (state.photos[ps]) filledSlots++; }
+            if (filledSlots < (state.people || 1)) return;
 
             var userId = getTgUserId();
             if (!userId) {
