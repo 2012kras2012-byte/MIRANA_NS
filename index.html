@@ -795,7 +795,17 @@
             document.getElementById('tplTitle').textContent = tpl.title;
 
             var desc = document.getElementById('tplDesc');
-            if (tpl.desc) { desc.textContent = tpl.desc; desc.hidden = false; } else { desc.hidden = true; }
+            var catTitle = '';
+            for (var c = 0; c < state.categories.length; c++) {
+                if (state.categories[c].id === tpl.category) { catTitle = state.categories[c].title; break; }
+            }
+            if (tpl.desc) {
+                desc.textContent = tpl.desc; desc.hidden = false;
+            } else if (catTitle) {
+                desc.textContent = 'Образ из сессии «' + catTitle + '»'; desc.hidden = false;
+            } else {
+                desc.hidden = true;
+            }
 
             var marks = document.getElementById('tplMarks');
             marks.innerHTML = '';
