@@ -445,6 +445,15 @@
     .slot-thumb.filled{ border-style: solid; }
     .slot-btn{ width: 100%; margin-top: 6px; padding: 9px 4px; border: 0; border-radius: 9px; background: rgba(201,168,106,.14); color: #E8C87A; font-size: 12px; font-weight: 600; }
     .slot-btn:active{ background: rgba(201,168,106,.26); }
+    .job-stage{ margin: 8px 0 0; font-size: 13px; color: #E8C87A; min-height: 18px; }
+    .job-actions{ display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .job-btn{ padding: 14px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 700; width: 100%; }
+    .job-btn.primary{ background: linear-gradient(135deg,#D8B571,#B08B4F); color: #1a1409; }
+    .job-btn.secondary{ background: rgba(201,168,106,.12); color: #E8C87A; }
+    .consent{ display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; font-size: 11.5px; line-height: 1.45; color: #A79C8B; }
+    .consent input{ width: 18px; height: 18px; margin: 1px 0 0; accent-color: #C9A86A; flex: none; }
+    .consent.error{ color: #F0A79E; }
+    .slot-warn{ margin-top: 5px; font-size: 10.5px; line-height: 1.35; color: #F0A79E; text-align: center; }
     </style>
 </head>
 <body>
@@ -546,6 +555,11 @@
             <div class="people-hint" id="peopleHint" hidden></div>
             <div class="photos-strip" id="photosStrip"></div>
 
+            <label class="consent" id="consentRow">
+                <input type="checkbox" id="consentBox">
+                <span>Мне 18+ или я родитель ребёнка на фото. Согласен на обработку фото для генерации.</span>
+            </label>
+
             <div class="price-tag" id="priceTag">Стоимость: 50 токенов</div>
             <button id="payBtn">Сгенерировать</button>
             <div id="errorBox"></div>
@@ -636,6 +650,11 @@
             <div class="job-spinner" id="jobSpinner">⏳</div>
             <div class="job-title" id="jobTitle">Готовлю фото…</div>
             <div class="job-sub" id="jobSub">Обычно это занимает 20–40 секунд. Можно свернуть приложение.</div>
+            <div class="job-stage" id="jobStage" hidden></div>
+            <div class="job-actions" id="jobActions" hidden>
+                <button class="job-btn primary" id="jobChatBtn">Открыть чат с фото</button>
+                <button class="job-btn secondary" id="jobAgainBtn">Сделать ещё</button>
+            </div>
             <button class="support-btn" id="supportBtn">Проблема с заказом</button>
         </div>
 
@@ -671,6 +690,7 @@
             people: 1,
             template: null,
             slot: 0,
+            warnings: [],
             paymentUrl: null,
             isInvoice: false,
             balance: 0,
@@ -828,6 +848,19 @@
             }
         }
 
+        /* ---------------- Аналитика ---------------- */
+
+        function track(name, payload) {
+            try {
+                var uid = getTgUserId();
+                fetch(API_BASE + "/event", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, user_id: uid ? String(uid) : '', payload: payload || {} })
+                }).catch(function () {});
+            } catch (e) {}
+        }
+
         var previewId = null;
         var previewCard = null;
 
@@ -867,6 +900,7 @@
 
             document.getElementById('tplModal').hidden = false;
             document.body.style.overflow = 'hidden';
+            track('open_template', { template: tpl.id, people: people });
         }
 
         function closeTemplatePreview() {
@@ -915,6 +949,7 @@
             state.people = (picked && picked.people) ? picked.people : 1;
             state.template = picked;
             state.photos = [];
+            state.warnings = [];
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
             renderPhotos();
 
@@ -1016,6 +1051,7 @@
                     + '</div>'
                     + '<button class="slot-btn" data-slot="' + i + '">'
                     + (src ? 'Заменить' : 'Загрузить') + '</button>'
+                    + (state.warnings[i] ? '<div class="slot-warn">' + state.warnings[i] + '</div>' : '')
                     + '</div>';
             }
             slots.innerHTML = html;
@@ -1053,6 +1089,68 @@
             document.getElementById('fileInput').value = '';
             renderPhotos();
         });
+
+        function analyzePhoto(img, canvas) {
+            var res = { block: null, warnings: [] };
+            var minSide = Math.min(img.width, img.height);
+
+            if (minSide < 200) {
+                res.block = 'Фото слишком маленькое. Нужно хотя бы 400 точек по короткой стороне — иначе лицо выйдет мыльным.';
+                return res;
+            }
+            if (minSide < 400) res.warnings.push('маленькое');
+
+            try {
+                var ctx = canvas.getContext('2d');
+                var w = canvas.width;
+                var h = canvas.height;
+                var data = ctx.getImageData(0, 0, w, h).data;
+                var step = Math.max(1, Math.round(Math.sqrt((w * h) / 40000)));
+                var gray = [];
+                var sum = 0;
+                for (var y = 0; y < h; y += step) {
+                    for (var x = 0; x < w; x += step) {
+                        var i = (y * w + x) * 4;
+                        var g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                        gray.push(g);
+                        sum += g;
+                    }
+                }
+                var mean = sum / (gray.length || 1);
+                if (mean < 14) {
+                    res.block = 'Фото почти чёрное — на нём не видно лица. Выберите другое.';
+                    return res;
+                }
+                if (mean < 42) res.warnings.push('тёмное');
+                if (mean > 236) res.warnings.push('пересвеченное');
+
+                var gw = Math.round(w / step) || 1;
+                var diff = 0;
+                var cnt = 0;
+                for (var k = 0; k < gray.length - gw; k++) {
+                    if ((k + 1) % gw === 0) continue;
+                    diff += Math.abs(gray[k] - gray[k + 1]);
+                    cnt++;
+                }
+                if (cnt && diff / cnt < 4.5) res.warnings.push('размытое');
+                if (Math.max(w, h) / Math.min(w, h) > 2.2) res.warnings.push('вытянутое');
+            } catch (e) {}
+
+            return res;
+        }
+
+        function faceHint(slot, img) {
+            if (!('FaceDetector' in window)) return;
+            try {
+                var detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 5 });
+                detector.detect(img).then(function (faces) {
+                    if (!faces || !faces.length) {
+                        state.warnings[slot] = 'не нашли лицо на фото — проверьте, что оно видно';
+                        renderPhotos();
+                    }
+                }).catch(function () {});
+            } catch (e) {}
+        }
 
         function pickPhoto(slot) {
             state.slot = slot || 0;
@@ -1097,9 +1195,22 @@
                     }
                     state.compressedBase64 = state.photos[0] || b64;
 
-                    if (Math.max(img.width, img.height) < 400) {
-                        toast('Фото маленькое — лицо может получиться размытым', true);
+                    var check = analyzePhoto(img, canvas);
+                    if (check.block) {
+                        if ((state.people || 1) > 1) state.photos[slot] = null; else state.photos = [];
+                        setLoader(null);
+                        showError(check.block);
+                        toast('Это фото не подойдёт', true);
+                        renderPhotos();
+                        return;
                     }
+                    state.warnings[slot] = check.warnings.length
+                        ? 'похоже на ' + check.warnings.join(', ') + ' — лучше заменить'
+                        : '';
+                    if (check.warnings.length) {
+                        toast('Фото ' + (slot + 1) + ': ' + check.warnings.join(', ') + ' — лучше заменить', true);
+                    }
+                    faceHint(slot, img);
                     setLoader(null);
                     document.getElementById('fileInput').value = '';
                     renderPhotos();
@@ -1184,8 +1295,9 @@
             state.balance = value;
             document.getElementById('balanceChip').innerText = value;
             document.getElementById('walletBalance').innerText = value;
+            var perOne = totalCost();
             document.getElementById('walletGens').innerText =
-                state.cost > 0 ? Math.floor(value / state.cost) : 0;
+                perOne > 0 ? Math.floor(value / perOne) : 0;
         }
 
         function refreshWallet() {
@@ -1613,6 +1725,13 @@
         /* ---------------- Генерация ---------------- */
 
         document.getElementById('payBtn').addEventListener('click', function () {
+            var consent = document.getElementById('consentBox');
+            if (consent && !consent.checked) {
+                document.getElementById('consentRow').classList.add('error');
+                consent.focus();
+                toast('Отметьте согласие под кнопкой — без него нельзя продолжить', true);
+                return;
+            }
             var filledSlots = 0;
             for (var ps = 0; ps < state.photos.length; ps++) { if (state.photos[ps]) filledSlots++; }
             if (filledSlots < (state.people || 1)) return;
@@ -1631,6 +1750,11 @@
             showError('');
             document.getElementById('payBtn').disabled = true;
             setLoader('⏳ Создаём фото...');
+            track('click_generate', {
+                template: state.selectedTemplateId,
+                people: state.people || 1,
+                cost: totalCost()
+            });
 
             var body = {
                 user_id: userId,
@@ -1738,8 +1862,16 @@
             section.style.display = 'block';
             document.getElementById('jobSpinner').innerText = '⏳';
             document.getElementById('jobTitle').innerText = 'Готовлю фото…';
-            document.getElementById('jobSub').innerText =
-                'Обычно это занимает 20–40 секунд. Можно свернуть приложение — фото придёт в чат.';
+            var people = state.people || 1;
+            document.getElementById('jobSub').innerText = people > 1
+                ? 'Делаем ' + people + ' кадра по очереди — это может занять до двух минут. Можно свернуть приложение: фото придут в чат.'
+                : 'Обычно это занимает 20–40 секунд. Можно свернуть приложение — фото придёт в чат.';
+            var stage = document.getElementById('jobStage');
+            stage.hidden = false;
+            stage.innerText = people > 1
+                ? 'Готовим кадр 1 из ' + people + '…'
+                : 'Готовим кадр…';
+            document.getElementById('jobActions').hidden = true;
             document.getElementById('supportBtn').style.display = 'block';
             section.scrollIntoView({ behavior: 'smooth' });
             pollJob();
@@ -1763,6 +1895,11 @@
                     .then(function (r) { return r.json(); })
                     .then(function (res) {
                         if (!res || !res.ok) return;
+                        if (res.stage) {
+                            var st = document.getElementById('jobStage');
+                            st.hidden = false;
+                            st.innerText = 'Готовим кадр ' + res.stage + '…';
+                        }
                         if (res.status === 'done') {
                             clearInterval(state.jobTimer);
                             state.jobTimer = null;
@@ -1779,13 +1916,36 @@
         }
 
         function jobDone() {
+            var people = state.people || 1;
             document.getElementById('jobSpinner').innerText = '✅';
-            document.getElementById('jobTitle').innerText = 'Фото готово!';
-            document.getElementById('jobSub').innerText =
-                'Отправил его в чат с ботом. Если не видно — вернитесь в чат.';
+            document.getElementById('jobTitle').innerText = people > 1 ? 'Фото готовы!' : 'Фото готово!';
+            document.getElementById('jobSub').innerText = people > 1
+                ? 'Все ' + people + ' кадра отправил в чат с ботом.'
+                : 'Отправил его в чат с ботом. Если не видно — вернитесь в чат.';
+            document.getElementById('jobStage').hidden = true;
+            document.getElementById('jobActions').hidden = false;
             document.getElementById('supportBtn').style.display = 'none';
             refreshWallet();
+            track('job_done', { template: state.selectedTemplateId, people: people });
         }
+
+        document.getElementById('jobChatBtn').addEventListener('click', function () {
+            track('open_chat', {});
+            if (tg && tg.openTelegramLink) {
+                try { tg.openTelegramLink('https://t.me/MIRANA_NS_bot'); return; } catch (e) {}
+            }
+            if (tg && tg.close) { try { tg.close(); return; } catch (e) {} }
+            window.location.href = 'https://t.me/MIRANA_NS_bot';
+        });
+
+        document.getElementById('jobAgainBtn').addEventListener('click', function () {
+            track('again', {});
+            document.getElementById('jobSection').style.display = 'none';
+            document.getElementById('catalogView').style.display = 'block';
+            document.getElementById('actionSection').style.display = 'none';
+            state.jobId = null;
+            window.scrollTo(0, 0);
+        });
 
         function jobFailed(message) {
             document.getElementById('jobSpinner').innerText = '⚠️';
