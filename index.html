@@ -131,13 +131,24 @@
             border-radius: 14px; width: 100%; cursor: pointer; margin-top: 6px;
         }
 
-        .guide { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; margin: 4px 0 10px; }
-        .guide summary {
-            cursor: pointer; list-style: none; padding: 13px 15px; font-size: 13px; font-weight: 600;
-            color: var(--gold-2); display: flex; align-items: center; justify-content: space-between;
+        .guide {
+            background: linear-gradient(180deg, rgba(201,168,106,.12), rgba(201,168,106,.04));
+            border: 1px solid rgba(201,168,106,.45); border-radius: 14px; margin: 4px 0 12px;
         }
+        .guide.pulse { animation: guidePulse 1.2s ease 2; }
+        @keyframes guidePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(201,168,106,0); }
+            50% { box-shadow: 0 0 0 4px rgba(201,168,106,.28); }
+        }
+        .guide summary {
+            cursor: pointer; list-style: none; padding: 14px 15px; display: flex; align-items: center; gap: 11px;
+        }
+        .guide .g-ico { font-size: 18px; line-height: 1; }
+        .guide .g-txt { display: flex; flex-direction: column; gap: 3px; }
+        .guide .g-txt b { font-size: 14px; font-weight: 700; color: #F3D9A4; }
+        .guide .g-txt i { font-style: normal; font-size: 11.5px; color: #A79C8B; }
         .guide summary::-webkit-details-marker { display: none; }
-        .guide summary::after { content: '›'; font-size: 18px; color: var(--muted); transform: rotate(90deg); transition: transform .15s; }
+        .guide summary::after { content: '›'; margin-left: auto; font-size: 20px; color: var(--gold-2); transform: rotate(90deg); transition: transform .15s; }
         .guide[open] summary::after { transform: rotate(-90deg); }
         .guide-body { padding: 0 15px 15px; }
         .guide-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -146,10 +157,13 @@
         .guide-head.bad { color: #F0A79E; }
         .guide-col ul { margin: 0; padding-left: 0; list-style: none; }
         .guide-col li { font-size: 11.5px; color: #C9C5BD; line-height: 1.55; padding-left: 14px; position: relative; }
-        .guide-col li::before { content: '·'; position: absolute; left: 4px; color: var(--muted); }
+        .guide-col.good li::before { content: '✓'; position: absolute; left: 0; color: #7BC98A; font-weight: 700; }
+        .guide-col.bad li::before { content: '✕'; position: absolute; left: 0; color: #F0A79E; font-weight: 700; }
+        .guide-col li { padding-left: 16px; }
         .guide-note {
-            margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
-            font-size: 11.5px; color: var(--muted); line-height: 1.55;
+            margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+            background: rgba(201,168,106,.1); border-left: 2px solid rgba(201,168,106,.6);
+            font-size: 12px; color: #D8CFC0; line-height: 1.55;
         }
         #preview { max-width: 100%; border-radius: 16px; margin-top: 16px; display: none; border: 1px solid var(--line); }
         #resetBtn {
@@ -477,43 +491,45 @@
 
             <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
 
-            <details class="guide">
-                <summary>Как выбрать фото</summary>
+            <details class="guide" id="photoGuide">
+                <summary>
+                    <span class="g-ico">📷</span>
+                    <span class="g-txt">
+                        <b>Требования к фото</b>
+                        <i>Загляните перед загрузкой — от этого зависит результат</i>
+                    </span>
+                </summary>
                 <div class="guide-body">
                     <div class="guide-cols">
-                        <div class="guide-col">
+                        <div class="guide-col good">
                             <div class="guide-head good">Подойдёт</div>
                             <ul>
-                                <li>Лицо крупно, видно всё лицо</li>
+                                <li>Лицо крупно — хотя бы треть кадра</li>
                                 <li>Смотрите прямо в камеру</li>
-                                <li>Ровный дневной свет</li>
+                                <li>Ровный свет: день или мягкая лампа</li>
                                 <li>Без очков и головного убора</li>
                                 <li>Волосы не закрывают лицо</li>
                                 <li>Только вы в кадре</li>
                             </ul>
                         </div>
-                        <div class="guide-col">
+                        <div class="guide-col bad">
                             <div class="guide-head bad">Не подойдёт</div>
                             <ul>
                                 <li>Мелкое лицо на общем плане</li>
-                                <li>Тёмное или размытое фото</li>
-                                <li>Сильный фильтр, сглаживание</li>
-                                <li>Групповое фото, несколько лиц</li>
+                                <li>Тёмное фото или жёсткие тени</li>
+                                <li>Фильтры и сглаживание кожи</li>
+                                <li>Групповое фото</li>
                                 <li>Половина лица в тени</li>
-                                <li>Скриншот маленького размера</li>
+                                <li>Скриншот или размытый кадр</li>
                             </ul>
                         </div>
                     </div>
                     <div class="guide-note">
-                        Лучший вариант — селфи при дневном свете, лицо занимает
-                        хотя бы треть кадра. Чем чётче лицо, тем точнее портрет.
+                        Лучший вариант — селфи у окна днём. Чем крупнее и чётче лицо, тем точнее портрет.
                     </div>
                 </div>
             </details>
 
-            <button class="upload-btn" id="uploadBtn">Выбрать фото</button>
-            <img id="preview" alt="Ваше фото" />
-            <button id="resetBtn">Выбрать другое фото</button>
             <div class="people-ref" id="peopleRef" hidden>
                 <div class="people-ref-photo">
                     <img id="peopleRefImg" alt="Образ">
@@ -521,6 +537,11 @@
                 </div>
                 <div class="people-ref-text" id="peopleRefText"></div>
             </div>
+
+            <button class="upload-btn" id="uploadBtn">Выбрать фото</button>
+            <img id="preview" alt="Ваше фото" />
+            <button id="resetBtn">Выбрать другое фото</button>
+
             <div class="photo-slots" id="photoSlots" hidden></div>
             <div class="people-hint" id="peopleHint" hidden></div>
             <div class="photos-strip" id="photosStrip"></div>
@@ -897,6 +918,14 @@
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
             renderPhotos();
 
+            var guide = document.getElementById('photoGuide');
+            if (guide) {
+                guide.classList.remove('pulse');
+                void guide.offsetWidth;
+                guide.classList.add('pulse');
+                setTimeout(function () { guide.classList.remove('pulse'); }, 2600);
+            }
+
             document.getElementById('actionSection').scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -929,8 +958,15 @@
             if (settings) settings.style.display = people > 1 ? 'none' : 'block';
 
             if (people <= 1) {
-                ref.hidden = true;
                 slots.hidden = true;
+                if (state.template) {
+                    document.getElementById('peopleRefImg').src = API_ORIGIN + state.template.url;
+                    document.getElementById('peopleRefMarks').innerHTML = '';
+                    document.getElementById('peopleRefText').innerHTML =
+                        'Вы выбрали образ «<b>' + state.template.title + '</b>». '
+                        + 'Загрузите одно фото — лицо крупно, без очков и головного убора.';
+                }
+                ref.hidden = false;
                 var has = !!state.photos[0];
                 uploadBtn.style.display = has ? 'none' : 'block';
                 uploadBtn.innerText = 'Выбрать фото';
