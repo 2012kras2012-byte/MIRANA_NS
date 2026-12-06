@@ -1884,6 +1884,37 @@
 
         /* ---------------- Статус заказа и поддержка ---------------- */
 
+        var stagePhrases = [
+            'подбираю свет и позу',
+            'переношу черты лица',
+            'прорисовываю детали',
+            'довожу до фотореализма'
+        ];
+
+        function paintStage() {
+            var el = document.getElementById('jobStage');
+            if (!el) return;
+            var base = state.stageText ? ('Кадр ' + state.stageText) : 'Готовлю фотографию';
+            el.hidden = false;
+            el.innerText = base + ' · ' + stagePhrases[(state.phaseIndex || 0) % stagePhrases.length] + '…';
+        }
+
+        function startStageTicker() {
+            stopStageTicker();
+            state.phaseIndex = 0;
+            state.stageTimer = setInterval(function () {
+                state.phaseIndex = (state.phaseIndex || 0) + 1;
+                paintStage();
+            }, 9000);
+        }
+
+        function stopStageTicker() {
+            if (state.stageTimer) {
+                clearInterval(state.stageTimer);
+                state.stageTimer = null;
+            }
+        }
+
         function showJobProgress() {
             document.getElementById('waitingSection').style.display = 'none';
             hideSbp();
@@ -1895,11 +1926,9 @@
             document.getElementById('jobSub').innerText = people > 1
                 ? 'Делаем ' + people + ' кадра по очереди — это может занять до двух минут. Можно свернуть приложение: фото придут в чат.'
                 : 'Обычно это занимает 20–40 секунд. Можно свернуть приложение — фото придёт в чат.';
-            var stage = document.getElementById('jobStage');
-            stage.hidden = false;
-            stage.innerText = people > 1
-                ? 'Готовим кадр 1 из ' + people + '…'
-                : 'Готовим кадр…';
+            state.stageText = people > 1 ? '1 из ' + people : '';
+            paintStage();
+            startStageTicker();
             document.getElementById('jobActions').hidden = true;
             document.getElementById('supportBtn').style.display = 'block';
             section.scrollIntoView({ behavior: 'smooth' });
@@ -1925,9 +1954,11 @@
                     .then(function (res) {
                         if (!res || !res.ok) return;
                         if (res.stage) {
-                            var st = document.getElementById('jobStage');
-                            st.hidden = false;
-                            st.innerText = 'Готовим кадр ' + res.stage + '…';
+                            if (res.stage !== state.stageText) {
+                                state.stageText = res.stage;
+                                state.phaseIndex = 0;
+                            }
+                            paintStage();
                         }
                         if (res.status === 'done') {
                             clearInterval(state.jobTimer);
@@ -1951,6 +1982,7 @@
             document.getElementById('jobSub').innerText = people > 1
                 ? 'Все ' + people + ' кадра отправил в чат с ботом.'
                 : 'Отправил его в чат с ботом. Если не видно — вернитесь в чат.';
+            stopStageTicker();
             document.getElementById('jobStage').hidden = true;
             document.getElementById('jobActions').hidden = false;
             document.getElementById('supportBtn').style.display = 'none';
