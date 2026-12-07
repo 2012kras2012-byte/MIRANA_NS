@@ -827,7 +827,7 @@
                     state.templates = res.templates || [];
                     state.categories = res.categories || [];
                     renderGallery();
-                    openStartTemplate();
+                    if (!restoreDraft()) openStartTemplate();
                 })
                 .catch(function () {
                     document.getElementById('gallery').innerHTML =
@@ -985,6 +985,34 @@
             return false;
         }
 
+        function saveDraft() {
+            try {
+                localStorage.setItem('mirana_draft', JSON.stringify({
+                    templateId: state.selectedTemplateId,
+                    photos: state.photos || []
+                }));
+            } catch (e) {}
+        }
+
+        function clearDraft() {
+            try { localStorage.removeItem('mirana_draft'); } catch (e) {}
+        }
+
+        function restoreDraft() {
+            var raw = null;
+            try { raw = localStorage.getItem('mirana_draft'); } catch (e) { return false; }
+            if (!raw) return false;
+            var draft = null;
+            try { draft = JSON.parse(raw); } catch (e) { return false; }
+            if (!draft || !draft.templateId || !draft.photos || !draft.photos.length) return false;
+            var card = document.querySelector('.template-card[data-id="' + draft.templateId + '"]');
+            if (!card) return false;
+            selectTemplate(draft.templateId, card);
+            state.photos = draft.photos;
+            renderPhotos();
+            return true;
+        }
+
         function selectTemplate(id, element) {
             state.selectedTemplateId = id;
             var cards = document.querySelectorAll('.template-card');
@@ -1009,19 +1037,7 @@
             }
             state.people = (picked && picked.people) ? picked.people : 1;
             state.template = picked;
-            state.roles = [];
             state.photos = [];
-            if (state.people > 1) {
-                fetch(API_BASE + '/template/roles?id=' + id)
-                    .then(function (r) { return r.json(); })
-                    .then(function (data) {
-                        if (data && data.id === id && data.roles && data.roles.length) {
-                            state.roles = data.roles;
-                            renderPhotos();
-                        }
-                    })
-                    .catch(function () {});
-            }
             state.warnings = [];
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
             renderPhotos();
@@ -1049,6 +1065,7 @@
         }
 
         function renderPhotos() {
+            saveDraft();
             var hint = document.getElementById('peopleHint');
             var ref = document.getElementById('peopleRef');
             var slots = document.getElementById('photoSlots');
@@ -1107,9 +1124,8 @@
                     rm.appendChild(d);
                 }
                 document.getElementById('peopleRefText').innerHTML =
-                    'Ячейки закреплены жёстко: фото из ячейки <b>1</b> уходит первому человеку в образе, '
-                    + 'из ячейки <b>2</b> — второму, и так далее. Чтобы поменять людей местами, '
-                    + 'замените фото в нужной ячейке.'
+                    'Порядок как на фото: <b>1</b> — первый человек, <b>' + people +
+                    '</b> — последний. Фото из ячейки уходит своему человеку в образе.'
                     + (hasChildRole()
                         ? '<br><span class="role-warn">В образе есть ребёнок. Можно загрузить и взрослое фото — '
                           + 'бот сделает лицо младше, сохранив черты: получится вы в детстве. '
@@ -1123,12 +1139,8 @@
             for (var i = 0; i < people; i++) {
                 var src = state.photos[i];
                 if (src) filled++;
-                var roleText = (state.roles && state.roles[i]) ? state.roles[i] : '';
                 html += '<div class="slot">'
                     + '<div class="slot-head">Фото ' + (i + 1) + '</div>'
-                    + (roleText
-                        ? '<div class="slot-role">→ ' + roleText + '</div>'
-                        : '<div class="slot-role">→ человек ' + (i + 1) + ' в образе</div>')
                     + '<div class="slot-thumb' + (src ? ' filled' : '') + '">'
                     + (src ? '<img src="data:image/jpeg;base64,' + src + '">' : '<span>+</span>')
                     + '</div>'
@@ -2038,6 +2050,7 @@
         }
 
         function jobDone() {
+            clearDraft();
             var people = state.people || 1;
             document.getElementById('jobSpinner').innerText = '✅';
             document.getElementById('jobTitle').innerText = people > 1 ? 'Фото готовы!' : 'Фото готово!';
