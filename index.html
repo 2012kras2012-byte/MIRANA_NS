@@ -1352,7 +1352,7 @@
             var userId = getTgUserId();
             if (!userId) return Promise.resolve();
 
-            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId))
+            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || ""))
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     if (!data || data.ok === false) return;
@@ -1464,7 +1464,7 @@
             fetch(API_BASE + "/referral/attach", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ user_id: userId, start_param: startParam })
+                body: JSON.stringify({ user_id: userId, start_param: startParam, init_data: getInitData() })
             })
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
@@ -1596,7 +1596,7 @@
                 }
                 var userId = getTgUserId();
                 if (!userId) return;
-                fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId))
+                fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || ""))
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
                         if (!data || data.ok === false) return;
@@ -2053,7 +2053,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    user_id: userId,
+                    user_id: userId, init_data: getInitData(),
                     job_id: state.jobId || '',
                     text: document.getElementById('jobTitle').innerText + '. ' +
                           document.getElementById('jobSub').innerText
