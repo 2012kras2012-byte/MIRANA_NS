@@ -438,7 +438,9 @@
     .photo-slots{ display: flex; gap: 10px; margin: 0 0 12px; }
     .people-ref[hidden], .photo-slots[hidden]{ display: none !important; }
     .slot{ flex: 1; min-width: 0; }
-    .slot-head{ font-size: 12px; color: #E8C87A; text-align: center; margin-bottom: 6px; }
+    .slot-role{ font-size:11px; line-height:1.25; color:#9b917f; margin:2px 0 6px; min-height:14px; }
+  .role-warn{ color:#e8c87a; }
+  .slot-head{ font-size: 12px; color: #E8C87A; text-align: center; margin-bottom: 6px; }
     .slot-thumb{ position: relative; width: 100%; aspect-ratio: 4/5; border-radius: 10px; background: #1d1a16; border: 1px dashed rgba(201,168,106,.45); display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .slot-thumb img{ width: 100%; height: 100%; object-fit: cover; display: block; }
     .slot-thumb span{ font-size: 22px; color: #8d8578; }
@@ -972,6 +974,17 @@
             });
         }
 
+        function hasChildRole() {
+            var words = ['ребен', 'ребён', 'младен', 'малыш', 'мальчик', 'девочка', 'child', 'baby', 'kid'];
+            for (var i = 0; i < (state.roles || []).length; i++) {
+                var low = String(state.roles[i]).toLowerCase();
+                for (var k = 0; k < words.length; k++) {
+                    if (low.indexOf(words[k]) >= 0) return true;
+                }
+            }
+            return false;
+        }
+
         function selectTemplate(id, element) {
             state.selectedTemplateId = id;
             var cards = document.querySelectorAll('.template-card');
@@ -996,7 +1009,19 @@
             }
             state.people = (picked && picked.people) ? picked.people : 1;
             state.template = picked;
+            state.roles = [];
             state.photos = [];
+            if (state.people > 1) {
+                fetch(API_BASE + '/api/template/roles?id=' + id)
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data && data.id === id && data.roles && data.roles.length) {
+                            state.roles = data.roles;
+                            renderPhotos();
+                        }
+                    })
+                    .catch(function () {});
+            }
             state.warnings = [];
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
             renderPhotos();
@@ -1083,7 +1108,11 @@
                 }
                 document.getElementById('peopleRefText').innerHTML =
                     'Порядок как на фото: <b>1</b> — первый человек, <b>' + people +
-                    '</b> — последний. Загрузите каждое фото в свою ячейку — можно менять местами как угодно, номера не сдвинутся.';
+                    '</b> — последний. Загрузите каждое фото в свою ячейку — можно менять местами как угодно, номера не сдвинутся.'
+                    + (hasChildRole()
+                        ? '<br><span class="role-warn">В образе есть ребёнок — в эту ячейку нужно фото ребёнка: '
+                          + 'взрослое лицо на детское тело не ляжет.</span>'
+                        : '');
             }
             ref.hidden = false;
 
@@ -1092,8 +1121,10 @@
             for (var i = 0; i < people; i++) {
                 var src = state.photos[i];
                 if (src) filled++;
+                var roleText = (state.roles && state.roles[i]) ? state.roles[i] : '';
                 html += '<div class="slot">'
                     + '<div class="slot-head">Фото ' + (i + 1) + '</div>'
+                    + (roleText ? '<div class="slot-role">' + roleText + '</div>' : '')
                     + '<div class="slot-thumb' + (src ? ' filled' : '') + '">'
                     + (src ? '<img src="data:image/jpeg;base64,' + src + '">' : '<span>+</span>')
                     + '</div>'
