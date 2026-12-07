@@ -1951,7 +1951,7 @@
             document.getElementById('jobTitle').innerText = 'Готовлю фото…';
             var people = state.people || 1;
             document.getElementById('jobSub').innerText = people > 1
-                ? 'Делаем ' + people + ' кадра по очереди — это может занять до двух минут. Можно свернуть приложение: фото придут в чат.'
+                ? 'Меняю лица по очереди в одном фото — до двух минут. Можно свернуть приложение: фото придут в чат.'
                 : 'Обычно это занимает 20–40 секунд. Можно свернуть приложение — фото придёт в чат.';
             state.stageText = people > 1 ? '1 из ' + people : '';
             paintStage();
@@ -2007,7 +2007,7 @@
             document.getElementById('jobSpinner').innerText = '✅';
             document.getElementById('jobTitle').innerText = people > 1 ? 'Фото готовы!' : 'Фото готово!';
             document.getElementById('jobSub').innerText = people > 1
-                ? 'Все ' + people + ' кадра отправил в чат с ботом.'
+                ? 'Фото с заменёнными лицами отправил в чат с ботом.'
                 : 'Отправил его в чат с ботом. Если не видно — вернитесь в чат.';
             stopStageTicker();
             document.getElementById('jobStage').hidden = true;
