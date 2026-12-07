@@ -1012,7 +1012,7 @@
             state.roles = [];
             state.photos = [];
             if (state.people > 1) {
-                fetch(API_BASE + '/api/template/roles?id=' + id)
+                fetch(API_BASE + '/template/roles?id=' + id)
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
                         if (data && data.id === id && data.roles && data.roles.length) {
