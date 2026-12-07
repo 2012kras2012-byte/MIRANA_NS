@@ -454,6 +454,9 @@
     .consent input{ width: 18px; height: 18px; margin: 1px 0 0; accent-color: #C9A86A; flex: none; }
     .consent.error{ color: #F0A79E; }
     .slot-warn{ margin-top: 5px; font-size: 10.5px; line-height: 1.35; color: #F0A79E; text-align: center; }
+    .more-btn{ grid-column: 1 / -1; margin: 6px 0 18px; padding: 14px; border-radius: 12px;
+        border: 1px solid rgba(201,168,106,.45); background: rgba(201,168,106,.1); color: #E8C87A;
+        font-size: 14px; font-weight: 600; }
     </style>
 </head>
 <body>
@@ -830,6 +833,8 @@
                 });
         }
 
+        var GALLERY_PAGE = 24;
+
         function renderGallery() {
             var tabs = document.getElementById('catTabs');
             var tabsHtml = '';
@@ -844,27 +849,49 @@
             for (var j = 0; j < tabButtons.length; j++) {
                 tabButtons[j].addEventListener('click', function () {
                     state.category = this.getAttribute('data-cat');
+                    state.limit = GALLERY_PAGE;
                     renderGallery();
                 });
             }
 
-            var html = '';
+            var filtered = [];
             for (var k = 0; k < state.templates.length; k++) {
                 var t = state.templates[k];
                 if (state.category !== 'all' && t.category !== state.category) continue;
-                html += '<div class="template-card" data-id="' + t.id + '">' +
-                        (t.is_new ? '<div class="new-badge">New</div>' : '') +
-                        '<img loading="lazy" src="' + API_ORIGIN + t.url + '" alt="' + t.title + '" ' +
-                        'onerror="this.classList.add(\'img-broken\')">' +
-                        '<div class="template-info"><div class="template-title">' + t.title + '</div></div></div>';
+                filtered.push(t);
             }
-            if (!html) html = '<div class="empty">В этой категории пока нет шаблонов</div>';
+
+            var limit = state.limit || GALLERY_PAGE;
+            var shown = Math.min(limit, filtered.length);
+
+            var html = '';
+            for (var q = 0; q < shown; q++) {
+                var card = filtered[q];
+                html += '<div class="template-card" data-id="' + card.id + '">' +
+                        (card.is_new ? '<div class="new-badge">New</div>' : '') +
+                        '<img loading="lazy" src="' + API_ORIGIN + card.url + '" alt="' + card.title + '" ' +
+                        'onerror="this.classList.add(\'img-broken\')">' +
+                        '<div class="template-info"><div class="template-title">' + card.title + '</div></div></div>';
+            }
+            if (!filtered.length) html = '<div class="empty">В этой категории пока нет шаблонов</div>';
+            else if (shown < filtered.length) {
+                html += '<button class="more-btn" id="moreBtn">Показать ещё ' +
+                        Math.min(GALLERY_PAGE, filtered.length - shown) + ' из ' + filtered.length + '</button>';
+            }
             document.getElementById('gallery').innerHTML = html;
 
             var cards = document.querySelectorAll('.template-card');
             for (var m = 0; m < cards.length; m++) {
                 cards[m].addEventListener('click', function () {
                     openTemplatePreview(parseInt(this.getAttribute('data-id'), 10), this);
+                });
+            }
+
+            var more = document.getElementById('moreBtn');
+            if (more) {
+                more.addEventListener('click', function () {
+                    state.limit = (state.limit || GALLERY_PAGE) + GALLERY_PAGE;
+                    renderGallery();
                 });
             }
         }
