@@ -1107,8 +1107,9 @@
                     rm.appendChild(d);
                 }
                 document.getElementById('peopleRefText').innerHTML =
-                    'Порядок как на фото: <b>1</b> — первый человек, <b>' + people +
-                    '</b> — последний. Загрузите каждое фото в свою ячейку — можно менять местами как угодно, номера не сдвинутся.'
+                    'Ячейки закреплены жёстко: фото из ячейки <b>1</b> уходит первому человеку в образе, '
+                    + 'из ячейки <b>2</b> — второму, и так далее. Чтобы поменять людей местами, '
+                    + 'замените фото в нужной ячейке.'
                     + (hasChildRole()
                         ? '<br><span class="role-warn">В образе есть ребёнок. Можно загрузить и взрослое фото — '
                           + 'бот сделает лицо младше, сохранив черты: получится вы в детстве. '
@@ -1125,7 +1126,9 @@
                 var roleText = (state.roles && state.roles[i]) ? state.roles[i] : '';
                 html += '<div class="slot">'
                     + '<div class="slot-head">Фото ' + (i + 1) + '</div>'
-                    + (roleText ? '<div class="slot-role">' + roleText + '</div>' : '')
+                    + (roleText
+                        ? '<div class="slot-role">→ ' + roleText + '</div>'
+                        : '<div class="slot-role">→ человек ' + (i + 1) + ' в образе</div>')
                     + '<div class="slot-thumb' + (src ? ' filled' : '') + '">'
                     + (src ? '<img src="data:image/jpeg;base64,' + src + '">' : '<span>+</span>')
                     + '</div>'
