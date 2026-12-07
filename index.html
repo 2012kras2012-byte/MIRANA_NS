@@ -656,7 +656,7 @@
             <div class="job-stage" id="jobStage" hidden></div>
             <div class="job-actions" id="jobActions" hidden>
                 <button class="job-btn primary" id="jobChatBtn">Открыть чат с фото</button>
-                <button class="job-btn secondary" id="jobAgainBtn">Сделать ещё</button>
+                <button class="job-btn secondary" id="jobAgainBtn">Сделать ещё фото</button>
             </div>
             <button class="support-btn" id="supportBtn">Проблема с заказом</button>
         </div>
@@ -1951,7 +1951,7 @@
             document.getElementById('jobTitle').innerText = 'Готовлю фото…';
             var people = state.people || 1;
             document.getElementById('jobSub').innerText = people > 1
-                ? 'Меняю лица по очереди в одном фото — до двух минут. Можно свернуть приложение: фото придут в чат.'
+                ? 'Меняю все лица за один проход — около минуты. Можно свернуть приложение: фото придут в чат.'
                 : 'Обычно это занимает 20–40 секунд. Можно свернуть приложение — фото придёт в чат.';
             state.stageText = people > 1 ? '1 из ' + people : '';
             paintStage();
@@ -2019,10 +2019,12 @@
 
         document.getElementById('jobChatBtn').addEventListener('click', function () {
             track('open_chat', {});
+            // Закрытие мини-приложения возвращает человека ровно в чат с ботом —
+            // там уже лежит фото. Открывать ссылку внутри вебвью бессмысленно.
+            if (tg && tg.close) { try { tg.close(); return; } catch (e) {} }
             if (tg && tg.openTelegramLink) {
                 try { tg.openTelegramLink('https://t.me/MIRANA_NS_bot'); return; } catch (e) {}
             }
-            if (tg && tg.close) { try { tg.close(); return; } catch (e) {} }
             window.location.href = 'https://t.me/MIRANA_NS_bot';
         });
 
