@@ -33,7 +33,22 @@
         }
 
         /* ---------- Верхняя панель ---------- */
-        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0 8px; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 0 8px; }
+        .topbar-actions { flex: none; }
+        .brand { min-width: 0; }
+        @media (max-width: 430px) {
+            img.brand-mark { width: 36px; height: 36px; }
+            .brand-col { height: 36px; }
+            .brand { gap: 9px; }
+            .brand-name { font-size: 15px; letter-spacing: .16em; }
+            .brand-sub { font-size: 8.5px; letter-spacing: .1em; }
+            .wallet-chip { padding: 7px 11px; }
+            .topup-btn { padding: 8px 10px; font-size: 11.5px; }
+        }
+        @media (max-width: 360px) {
+            .brand-name { font-size: 13.5px; letter-spacing: .12em; }
+            .brand-sub { font-size: 8px; letter-spacing: .06em; }
+        }
         .brand { text-align: left; }
         .brand { display: flex; align-items: center; gap: 12px; }
         .brand-col { display: flex; flex-direction: column; justify-content: space-between; height: 42px; }
