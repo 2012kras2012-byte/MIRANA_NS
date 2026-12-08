@@ -716,6 +716,7 @@
         // ЕДИНСТВЕННАЯ СТРОКА, КОТОРУЮ МЕНЯЮТ ПРИ ПЕРЕНОСЕ НА ДРУГОЙ СТЕНД:
         // адрес бэкенда (проект Amvera). Всё остальное подхватится само.
         var API_ORIGIN = "https://mirana-ns-iv2026.msk1.amvera.tech";
+        var SITE = "https://2012kras2012-byte.github.io/MIRANA";
         var API_BASE = API_ORIGIN + "/api";
 
         var state = {
@@ -850,18 +851,46 @@
             document.getElementById('gallery').innerHTML =
                 '<div class="empty">Загружаю шаблоны…</div>';
 
-            fetch(API_BASE + "/templates")
+            function useCatalog(templates, categories) {
+                state.templates = templates || [];
+                state.categories = categories || [];
+                renderGallery();
+                if (!restoreDraft()) openStartTemplate();
+            }
+
+            function fromSite(data) {
+                var cats = (data.categories || []).map(function (c) {
+                    return { id: c.id, label: c.title || c.label || c.id, title: c.title || c.id };
+                });
+                var items = (data.items || []).filter(function (t) { return t.active !== false; });
+                items.sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
+                var tpls = items.map(function (t) {
+                    return {
+                        id: t.id, title: t.title, desc: t.desc || '', category: t.category,
+                        people: t.people || 1, points: t.points || [], is_new: !!t.new,
+                        sm: '/img/sm/' + t.slug + '.webp',
+                        full: '/img/' + t.slug + '.webp',
+                        url: '/api/template/' + t.id
+                    };
+                });
+                return { templates: tpls, categories: cats };
+            }
+
+            fetch(SITE + "/catalog.json")
                 .then(function (r) { return r.json(); })
-                .then(function (res) {
-                    if (!res || !res.ok) throw new Error('bad response');
-                    state.templates = res.templates || [];
-                    state.categories = res.categories || [];
-                    renderGallery();
-                    if (!restoreDraft()) openStartTemplate();
+                .then(function (data) {
+                    var res = fromSite(data);
+                    if (!res.templates.length) throw new Error('empty');
+                    useCatalog(res.templates, res.categories);
                 })
                 .catch(function () {
-                    document.getElementById('gallery').innerHTML =
-                        '<div class="empty">Не удалось загрузить шаблоны. Закройте и откройте приложение заново.</div>';
+                    fetch(API_BASE + "/templates")
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) { useCatalog(res.templates, res.categories); })
+                        .catch(function () {
+                            document.getElementById('gallery').innerHTML =
+                                '<div class="empty">Не удалось загрузить шаблоны. Закройте и откройте приложение заново.</div>';
+                        });
                 });
         }
 
@@ -901,9 +930,13 @@
                 var card = filtered[q];
                 html += '<div class="template-card" data-id="' + card.id + '">' +
                         (card.is_new ? '<div class="new-badge">New</div>' : '') +
-                        '<div class="thumb"><img loading="lazy" src="' + API_ORIGIN + card.url +
-                        '" alt="' + card.title + '" ' +
-                        'onerror="this.classList.add(\'img-broken\')"></div>' +
+                        '<div class="thumb"><img loading="lazy" ' +
+                        'src="' + (card.sm ? SITE + card.sm : API_ORIGIN + card.url) + '" ' +
+                        (card.full ? 'srcset="' + SITE + card.sm + ' 450w, ' + SITE + card.full + ' 900w" ' +
+                            'sizes="(max-width:760px) 46vw, (max-width:1180px) 31vw, 23vw" ' : '') +
+                        'data-fallback="' + API_ORIGIN + card.url + '" ' +
+                        'onerror="if(!this.dataset.failed){this.dataset.failed=1;this.removeAttribute(\'srcset\');this.src=this.dataset.fallback;}else{this.classList.add(\'img-broken\')}" ' +
+                        'alt="' + card.title + '"></div>' +
                         '<div class="template-info"><div class="template-title">' + card.title + '</div></div></div>';
             }
             if (!filtered.length) html = '<div class="empty">В этой категории пока нет шаблонов</div>';
@@ -955,7 +988,7 @@
             previewId = id;
             previewCard = cardEl || null;
 
-            document.getElementById('tplImage').src = API_ORIGIN + tpl.url;
+            document.getElementById('tplImage').src = tpl.full ? SITE + tpl.full : API_ORIGIN + tpl.url;
             document.getElementById('tplTitle').textContent = tpl.title;
 
             var desc = document.getElementById('tplDesc');
@@ -1116,7 +1149,7 @@
             if (people <= 1) {
                 slots.hidden = true;
                 if (state.template) {
-                    document.getElementById('peopleRefImg').src = API_ORIGIN + state.template.url;
+                    document.getElementById('peopleRefImg').src = state.template.full ? SITE + state.template.full : API_ORIGIN + state.template.url;
                     document.getElementById('peopleRefMarks').innerHTML = '';
                     document.getElementById('peopleRefText').innerHTML =
                         'Вы выбрали образ «<b>' + state.template.title + '</b>». '
@@ -1142,7 +1175,7 @@
 
             var tpl = state.template;
             if (tpl) {
-                document.getElementById('peopleRefImg').src = API_ORIGIN + tpl.url;
+                document.getElementById('peopleRefImg').src = tpl.full ? SITE + tpl.full : API_ORIGIN + tpl.url;
                 var rm = document.getElementById('peopleRefMarks');
                 rm.innerHTML = '';
                 var pts = tpl.points || [];
