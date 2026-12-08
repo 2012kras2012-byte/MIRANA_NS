@@ -35,15 +35,16 @@
         /* ---------- Верхняя панель ---------- */
         .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0 8px; }
         .brand { text-align: left; }
-        .brand-row { display: flex; align-items: center; gap: 8px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-col { display: flex; flex-direction: column; justify-content: space-between; height: 42px; }
         .brand-mark {
             width: 20px; height: 20px; border-radius: 50%; flex: none;
             border: 1px solid rgba(201,168,106,.75);
             background: radial-gradient(circle at 50% 55%, rgba(233,211,160,.95) 0 22%, rgba(201,168,106,.35) 40%, transparent 68%);
             box-shadow: 0 0 10px rgba(201,168,106,.35);
         }
-        .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .24em; color: var(--gold-2); text-transform: uppercase; }
-        .brand-sub { font-size: 10.5px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; margin-top: 4px; padding-left: 50px; }
+        .brand-name { font-size: 17px; font-weight: 700; letter-spacing: .22em; color: var(--gold-2); text-transform: uppercase; line-height: 1; white-space: nowrap; }
+        .brand-sub { font-size: 9.5px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; line-height: 1; white-space: nowrap; margin: 0; padding: 0; }
         .topbar-actions { display: flex; align-items: center; gap: 8px; }
 
         .wallet-chip {
@@ -469,11 +470,11 @@
 <body>
     <div class="topbar">
         <div class="brand">
-            <div class="brand-row">
-                <img class="brand-mark" src="https://2012kras2012-byte.github.io/MIRANA/img/brand/mark-square-256.png" alt="" width="42" height="42" decoding="async">
+            <img class="brand-mark" src="https://2012kras2012-byte.github.io/MIRANA/img/brand/mark-square-256.png" alt="" width="42" height="42" decoding="async">
+            <div class="brand-col">
                 <span class="brand-name">MIRANA</span>
+                <span class="brand-sub">нейро фотостудия</span>
             </div>
-            <div class="brand-sub">нейро фотостудия</div>
         </div>
         <div class="topbar-actions">
             <button class="wallet-chip" id="walletBtn">◎ <span id="balanceChip">—</span></button>
