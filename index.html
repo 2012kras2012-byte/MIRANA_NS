@@ -860,6 +860,8 @@
                     return { id: c.id, label: c.title || c.label || c.id, title: c.title || c.id };
                 });
                 var items = (data.items || []).filter(function (t) { return t.active !== false; });
+                // Новые образы — первыми, как было в каталоге бота.
+                items.sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
                 var tpls = items.map(function (t) {
                     return {
                         id: t.id,
