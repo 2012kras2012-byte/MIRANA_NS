@@ -113,7 +113,11 @@
         }
         .template-card:active { transform: scale(.985); }
         .template-card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(201,168,106,.45), 0 10px 26px rgba(0,0,0,.5); }
-        .template-card img { width: 100%; aspect-ratio: 4/5; object-fit: cover; display: block; background: #101114; }
+        .template-card .thumb { position: relative; width: 100%; padding-top: 125%; background: #101114; }
+        .template-card .thumb img {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; display: block; background: #101114;
+        }
         .template-card img.img-broken {
             background: linear-gradient(135deg, #1B1C21, #101114);
             color: transparent; font-size: 0;
@@ -897,8 +901,9 @@
                 var card = filtered[q];
                 html += '<div class="template-card" data-id="' + card.id + '">' +
                         (card.is_new ? '<div class="new-badge">New</div>' : '') +
-                        '<img loading="lazy" src="' + API_ORIGIN + card.url + '" alt="' + card.title + '" ' +
-                        'onerror="this.classList.add(\'img-broken\')">' +
+                        '<div class="thumb"><img loading="lazy" src="' + API_ORIGIN + card.url +
+                        '" alt="' + card.title + '" ' +
+                        'onerror="this.classList.add(\'img-broken\')"></div>' +
                         '<div class="template-info"><div class="template-title">' + card.title + '</div></div></div>';
             }
             if (!filtered.length) html = '<div class="empty">В этой категории пока нет шаблонов</div>';
