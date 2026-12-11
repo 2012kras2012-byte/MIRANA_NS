@@ -1465,7 +1465,7 @@
             var userId = getTgUserId();
             if (!userId) return Promise.resolve();
 
-            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || ""))
+            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || "") + "&platform=" + encodeURIComponent(window.MIRANA_PLATFORM || "tg"))
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     if (!data || data.ok === false) return;
@@ -1709,7 +1709,7 @@
                 }
                 var userId = getTgUserId();
                 if (!userId) return;
-                fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || ""))
+                fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || "") + "&platform=" + encodeURIComponent(window.MIRANA_PLATFORM || "tg"))
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
                         if (!data || data.ok === false) return;
