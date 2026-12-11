@@ -706,6 +706,7 @@
 
     <div id="toast"></div>
 
+    <script src="https://st.max.ru/js/max-web-app.js"></script>
     <script src="platform.js"></script>
     <script>
         var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -1899,10 +1900,10 @@
             var userId = getTgUserId();
             if (!userId) {
                 showAlertSafe(
-                    ((window.MIRANA_PLATFORM === 'max') ? 'Не удалось определить пользователя MAX.\n\n' : 'Не удалось определить пользователя Telegram.\n\n') +
+                    'Не удалось определить пользователя Telegram.\n\n' +
                     'Откройте приложение кнопкой «Сделать фото» в чате с ботом.'
                 );
-                showError('user_id не получен. Telegram.WebApp: ' + (window.Telegram ? 'есть' : 'нет') +
+                showError('user_id не получен. Платформа: ' + (window.MIRANA_PLATFORM || 'telegram') + ', мост MAX: ' + (window.WebApp ? 'есть' : 'нет') + '; Telegram: ' + (window.Telegram ? 'есть' : 'нет') +
                           ', initData: ' + (getInitData() ? 'есть' : 'пусто'));
                 return;
             }
