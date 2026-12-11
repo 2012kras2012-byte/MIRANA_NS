@@ -1899,7 +1899,7 @@
             var userId = getTgUserId();
             if (!userId) {
                 showAlertSafe(
-                    'Не удалось определить пользователя Telegram.\n\n' +
+                    ((window.MIRANA_PLATFORM === 'max') ? 'Не удалось определить пользователя MAX.\n\n' : 'Не удалось определить пользователя Telegram.\n\n') +
                     'Откройте приложение кнопкой «Сделать фото» в чате с ботом.'
                 );
                 showError('user_id не получен. Telegram.WebApp: ' + (window.Telegram ? 'есть' : 'нет') +
