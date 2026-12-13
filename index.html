@@ -658,7 +658,7 @@
         <div class="ref-card">
             <div class="ref-title">Получите <b id="refBonus">1</b> генерацию за друга</div>
             <div class="ref-sub">
-                Друг получит промокод <b id="refPromo">FIRST15</b> на скидку.
+                Друг получит <b id="refPromo">1</b> генерацию после первой оплаты.
                 Бонус придёт вам после его первой оплаты — не раньше.
             </div>
             <div class="ref-link" id="refLink">—</div>
@@ -1542,7 +1542,7 @@
                     state.refLink = res.link;
                     document.getElementById('refLink').innerText = res.link;
                     document.getElementById('refBonus').innerText = res.bonus_generations;
-                    document.getElementById('refPromo').innerText = res.friend_promo;
+                    document.getElementById('refPromo').innerText = res.friend_generations;
                     document.getElementById('refStats').innerText =
                         'Приглашено: ' + res.invited + ' · оплатили: ' + res.rewarded;
                 })
@@ -1580,11 +1580,6 @@
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
                     if (!res || !res.ok) return;
-                    if (res.friend_promo) {
-                        document.getElementById('promoInput').value = res.friend_promo;
-                        applyPromo();
-                        toast('Промокод друга применён');
-                    }
                 })
                 .catch(function () {});
         }
