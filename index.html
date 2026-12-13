@@ -7,7 +7,15 @@
     <link rel="apple-touch-icon" href="https://2012kras2012-byte.github.io/MIRANA/img/brand/apple-touch-square.png">
     <link rel="icon" href="https://2012kras2012-byte.github.io/MIRANA/img/brand/favicon-32-square.png" sizes="32x32">
     <link rel="icon" href="https://2012kras2012-byte.github.io/MIRANA/img/brand/icon-512-square.png" sizes="512x512">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"><script>
+(function(){
+  var w=document.getElementById('historyWrap');
+  if(!w) return;
+  var a=document.getElementById('historyArrow');
+  w.addEventListener('toggle',function(){ if(a) a.style.transform=w.open?'rotate(180deg)':''; });
+})();
+</script>
+</script>
     <style>
         :root {
             --bg: #0B0B0D;
@@ -608,6 +616,16 @@
             <div class="balance-sub">Хватает на <b id="walletGens">0</b> генераций · одна генерация — <span id="walletCost">50</span> токенов</div>
         </div>
 
+<div class="ref-card">
+            <div class="ref-title">Получите <b id="refBonus">1</b> генерацию за друга</div>
+            <div class="ref-sub">
+                За приглашённого — <b>50 токенов</b> после его первой оплаты.
+            </div>
+            <div class="ref-link" id="refLink">—</div>
+            <button class="primary-btn" id="refShareBtn" style="margin-top:10px;">Поделиться ссылкой</button>
+            <div class="ref-stats" id="refStats"></div>
+        </div>
+
         <div class="section-title">Пополнение</div>
         <div class="pay-methods" id="payMethods">
             <button class="method active" data-method="sbp">СБП</button>
@@ -651,20 +669,16 @@
             </div>
         </div>
 
-        <div class="section-title">История операций</div>
-        <div id="history"><div class="empty">Пока пусто</div></div>
 
-        <div class="section-title">Приглашение</div>
-        <div class="ref-card">
-            <div class="ref-title">Получите <b id="refBonus">1</b> генерацию за друга</div>
-            <div class="ref-sub">
-                За приглашённого — <b>50 токенов</b> после его первой оплаты.
-                Бонус придёт вам после его первой оплаты — не раньше.
-            </div>
-            <div class="ref-link" id="refLink">—</div>
-            <button class="primary-btn" id="refShareBtn" style="margin-top:10px;">Поделиться ссылкой</button>
-            <div class="ref-stats" id="refStats"></div>
-        </div>
+        <details class="history-wrap" id="historyWrap" style="margin-top:22px;">
+            <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;
+                           padding:14px 16px;border:1px solid rgba(201,168,106,.35);border-radius:14px;
+                           color:#c9a86a;font-size:14px;letter-spacing:.03em;">
+                <span>История операций</span>
+                <span id="historyArrow" style="transition:transform .2s;">▾</span>
+            </summary>
+            <div id="history" style="margin-top:12px;"><div class="empty">Пока пусто</div></div>
+        </details>
 
         <button class="back-btn" id="backBtn">← Вернуться к шаблонам</button>
     </div>
