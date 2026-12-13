@@ -1542,7 +1542,7 @@
                     state.refLink = res.link;
                     document.getElementById('refLink').innerText = res.link;
                     document.getElementById('refBonus').innerText = res.bonus_generations;
-                    document.getElementById('refPromo').innerText = res.friend_generations;
+                    document.getElementById('refPromo').innerText = res.friend_generations || 1;
                     document.getElementById('refStats').innerText =
                         'Приглашено: ' + res.invited + ' · оплатили: ' + res.rewarded;
                 })
