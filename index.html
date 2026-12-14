@@ -621,8 +621,11 @@
             <div class="ref-sub">
                 За приглашённого — <b>50 токенов</b> после его первой оплаты.
             </div>
-            <div class="ref-link" id="refLink">—</div>
-            <button class="primary-btn" id="refShareBtn" style="margin-top:10px;">Поделиться ссылкой</button>
+            <div class="ref-link" id="refLink" style="display:none;">—</div>
+            <div class="ref-buttons" style="display:flex;gap:10px;margin-top:12px;">
+                <button class="primary-btn" id="refShareBtn" style="flex:1;margin:0;">Пригласить друга</button>
+                <button class="primary-btn" id="refCopyBtn" style="flex:1;margin:0;">Скопировать ссылку</button>
+            </div>
             <div class="ref-stats" id="refStats"></div>
         </div>
 
@@ -1880,6 +1883,29 @@
             if (e.key === 'Enter') applyPromo();
         });
         document.getElementById('refShareBtn').addEventListener('click', shareReferral);
+        document.getElementById('refCopyBtn').addEventListener('click', function () {
+            var link = state.refLink;
+            if (!link) {
+                toast('Ссылка ещё не загрузилась', true);
+                return;
+            }
+            function done() { toast('Ссылка скопирована'); }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(done).catch(function () { fallbackCopy(link); });
+            } else {
+                fallbackCopy(link);
+            }
+            function fallbackCopy(text) {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); done(); } catch (e) { toast('Не удалось скопировать', true); }
+                document.body.removeChild(ta);
+            }
+        });
 
         (function bindMethods() {
             var buttons = document.querySelectorAll('.method');
