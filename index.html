@@ -631,12 +631,6 @@
         </div>
 
         <div class="section-title">Пополнение</div>
-        <div class="pay-methods" id="payMethods">
-            <button class="method active" data-method="sbp">СБП</button>
-            <button class="method" data-method="card">Картой</button>
-            <button class="method" data-method="stars" id="starsMethod" hidden>★</button>
-        </div>
-
         <div class="promo-row">
             <input id="promoInput" class="promo-input" placeholder="Промокод" autocomplete="off" autocapitalize="characters">
             <button id="promoBtn" class="promo-btn">Применить</button>
@@ -644,6 +638,13 @@
         <div id="promoStatus" class="promo-status"></div>
 
         <div class="packages" id="packages"></div>
+        <div class="section-title" style="margin-top:18px;">Способ оплаты</div>
+        <div class="pay-methods" id="payMethods">
+            <button class="method active" data-method="sbp">СБП</button>
+            <button class="method" data-method="card">Картой</button>
+            <button class="method" data-method="stars" id="starsMethod" hidden>★</button>
+        </div>
+        <button class="gold-btn" id="payNowBtn" disabled style="opacity:.5;">Выберите пакет</button>
         <div class="vpn-note" id="cardNote" style="margin-top: 14px; display: none;">
             <b>Оплата картой: выключите VPN на минуту.</b><br>
             Форму ввода карты делает ЮKassa, и она не открывается с иностранных адресов.
@@ -740,6 +741,7 @@
 
         var state = {
             selectedTemplateId: null,
+            selectedPackageId: null,
             compressedBase64: null,
             photos: [],
             people: 1,
@@ -1543,8 +1545,31 @@
             var cards = box.querySelectorAll('.pkg');
             for (var j = 0; j < cards.length; j++) {
                 cards[j].addEventListener('click', function () {
-                    buyPackage(this.getAttribute('data-id'));
+                    selectPackage(this.getAttribute('data-id'));
                 });
+            }
+            if (state.selectedPackageId) highlightPackage(state.selectedPackageId);
+            updatePayButton();
+        }
+
+        function selectPackage(packageId) {
+            state.selectedPackageId = packageId;
+            highlightPackage(packageId);
+            updatePayButton();
+        }
+
+        function updatePayButton() {
+            var btn = document.getElementById('payNowBtn');
+            if (!btn) return;
+            if (state.selectedPackageId) {
+                var rub = packagePriceRub(state.selectedPackageId);
+                btn.disabled = false;
+                btn.style.opacity = 1;
+                btn.innerText = rub ? ('Оплатить ' + rub + ' \u20bd') : 'Оплатить';
+            } else {
+                btn.disabled = true;
+                btn.style.opacity = .5;
+                btn.innerText = 'Выберите пакет';
             }
         }
 
@@ -1640,7 +1665,8 @@
                     state.promoDiscount = res.discount;
                     setPromoStatus('Промокод применён: −' + res.discount + '%', false);
                     renderPackages();
-                    if (state.sbpPackageId) highlightPackage(state.sbpPackageId);
+                    highlightPackage(state.selectedPackageId);
+                    updatePayButton();
                     renderQrAmount();
                 })
                 .catch(function () {
@@ -1909,6 +1935,9 @@
             toast('Проверяю оплату...');
         });
 
+        document.getElementById('payNowBtn').addEventListener('click', function () {
+            if (state.selectedPackageId) buyPackage(state.selectedPackageId);
+        });
         document.getElementById('promoBtn').addEventListener('click', applyPromo);
         document.getElementById('promoInput').addEventListener('keydown', function (e) {
             if (e.key === 'Enter') applyPromo();
