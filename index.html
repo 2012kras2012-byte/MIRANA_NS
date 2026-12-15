@@ -269,6 +269,7 @@
         }
         .method.active { color: #17130A; background: linear-gradient(135deg, #E9D3A0, #C09A57); border-color: transparent; font-weight: 800; }
         .method[hidden] { display: none; }
+        .vpn-under-methods { font-size: 12px; color: #C7BCA6; margin: 8px 0 0; line-height: 1.4; text-align: center; }
 
         .promo-row { display: flex; gap: 8px; margin-bottom: 8px; }
         .promo-input {
@@ -644,11 +645,8 @@
             <button class="method" data-method="card">Картой</button>
             <button class="method" data-method="stars" id="starsMethod" hidden>★</button>
         </div>
+        <div class="vpn-under-methods">Перед тем как нажать «Оплатить», выключите VPN — с VPN ЮKassa не работает.</div>
         <button class="gold-btn" id="payNowBtn" disabled style="opacity:.5;">Выберите пакет</button>
-        <div class="vpn-note" id="cardNote" style="margin-top: 14px; display: none;">
-            <b>Оплата картой — прямо в Telegram.</b><br>
-            Откроется окно ввода карты, без перехода на сайт. Токены зачислятся автоматически.
-        </div>
 
         <div id="sbpSection" style="display: none; margin-top: 16px;">
             <div class="qr-card">
@@ -1681,7 +1679,6 @@
                 buttons[i].classList.toggle('active', buttons[i].getAttribute('data-method') === method);
             }
 
-            document.getElementById('cardNote').style.display = (method === 'card') ? 'block' : 'none';
             if (method !== 'sbp') hideSbp();
             renderPackages();
         }
