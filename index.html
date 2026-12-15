@@ -646,9 +646,8 @@
         </div>
         <button class="gold-btn" id="payNowBtn" disabled style="opacity:.5;">Выберите пакет</button>
         <div class="vpn-note" id="cardNote" style="margin-top: 14px; display: none;">
-            <b>Оплата картой: выключите VPN на минуту.</b><br>
-            Форму ввода карты делает ЮKassa, и она не открывается с иностранных адресов.
-            После оплаты VPN можно включить обратно — токены зачислятся сами. СБП работает без VPN.
+            <b>Оплата картой — прямо в Telegram.</b><br>
+            Откроется окно ввода карты, без перехода на сайт. Токены зачислятся автоматически.
         </div>
 
         <div id="sbpSection" style="display: none; margin-top: 16px;">
@@ -1840,9 +1839,11 @@
                     if (res.data.invoice_url) {
                         state.paymentUrl = res.data.invoice_url;
                         state.isInvoice = true;
-                        // Счёт НЕ открываем сразу: сначала человек должен выключить VPN,
-                        // иначе ЮKassa покажет белый экран на вводе карты.
-                        showPayInstruction(packageId);
+                        openInvoice(res.data.invoice_url, function () {
+                            toast('Оплата прошла — токены зачисляются');
+                            setTimeout(refreshWallet, 1500);
+                            setTimeout(refreshWallet, 5000);
+                        });
                         return;
                     }
 
@@ -1854,13 +1855,7 @@
                     if (res.data.payment_url) {
                         state.paymentUrl = res.data.payment_url;
                         state.isInvoice = false;
-                        document.getElementById('waitingSection').style.display = 'block';
-                        document.getElementById('vpnNote').style.display = 'block';
-                        document.getElementById('gotoPayBtn').style.display = 'block';
-                        document.getElementById('waitingHint').innerText =
-                            '1. Выключите VPN.\n2. Нажмите «Оплатить».\n3. Вернитесь — токены зачислятся сами.';
-                        document.getElementById('gotoPayBtn').innerText = 'Оплатить';
-                        document.getElementById('waitingSection').scrollIntoView({ behavior: 'smooth' });
+                        openPaymentUrl(res.data.payment_url);
                         return;
                     }
                     toast('Сервер не вернул ссылку на оплату', true);
