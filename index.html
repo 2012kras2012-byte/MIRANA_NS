@@ -1036,12 +1036,18 @@
                         + '<img src="' + SITE + '/img/knit/ex3.webp" alt="">';
                 }
             }
-            document.getElementById('tplNote').innerHTML = knitTpl
-                ? (tpl.desc || 'Любое ваше фото превращается в вязаную картину.')
-                : (people > 1
+            var tplNoteEl = document.getElementById('tplNote');
+            if (knitTpl) {
+                // описание уже показано в #tplDesc — второй раз не повторяем
+                tplNoteEl.innerHTML = '';
+                tplNoteEl.hidden = true;
+            } else {
+                tplNoteEl.hidden = false;
+                tplNoteEl.innerHTML = people > 1
                     ? 'В этом образе <b>' + people + ' человека</b> — понадобится по одному фото на каждого. '
                       + 'В следующем шаге покажем, кто из них кто.'
-                    : 'Нужно <b>одно фото</b> — лицо крупно, без очков и головного убора.');
+                    : 'Нужно <b>одно фото</b> — лицо крупно, без очков и головного убора.';
+            }
 
             document.getElementById('tplModal').hidden = false;
             document.body.style.overflow = 'hidden';
