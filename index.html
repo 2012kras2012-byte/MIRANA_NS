@@ -500,7 +500,7 @@
             img.brand-mark{ width:42px;height:42px;border-radius:0;object-fit:cover;
             box-shadow:none;border:0; }
     </style>
-</head>
+<style>.knit-examples{display:flex;gap:8px;margin-top:12px}.knit-examples[hidden]{display:none}.knit-examples img{width:33%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;display:block}</style></head>
 <body>
     <div class="topbar">
         <div class="brand">
@@ -1025,10 +1025,23 @@
             document.getElementById('tplMarks').innerHTML = '';
 
             var people = tpl.people || 1;
-            document.getElementById('tplNote').innerHTML = people > 1
-                ? 'В этом образе <b>' + people + ' человека</b> — понадобится по одному фото на каждого. '
-                  + 'В следующем шаге покажем, кто из них кто.'
-                : 'Нужно <b>одно фото</b> — лицо крупно, без очков и головного убора.';
+            var knitTpl = (tpl.category === 'vyazanye');
+            var knitBox = document.getElementById('knitExamples');
+            if (knitBox) {
+                knitBox.hidden = !knitTpl;
+                if (knitTpl) {
+                    knitBox.innerHTML = ''
+                        + '<img src="' + SITE + '/img/knit/ex1.webp" alt="">'
+                        + '<img src="' + SITE + '/img/knit/ex2.webp" alt="">'
+                        + '<img src="' + SITE + '/img/knit/ex3.webp" alt="">';
+                }
+            }
+            document.getElementById('tplNote').innerHTML = knitTpl
+                ? (tpl.desc || 'Любое ваше фото превращается в вязаную картину.')
+                : (people > 1
+                    ? 'В этом образе <b>' + people + ' человека</b> — понадобится по одному фото на каждого. '
+                      + 'В следующем шаге покажем, кто из них кто.'
+                    : 'Нужно <b>одно фото</b> — лицо крупно, без очков и головного убора.');
 
             document.getElementById('tplModal').hidden = false;
             document.body.style.overflow = 'hidden';
@@ -1119,6 +1132,8 @@
             }
             state.people = (picked && picked.people) ? picked.people : 1;
             state.template = picked;
+            var guideEl = document.getElementById('photoGuide');
+            if (guideEl) guideEl.style.display = (picked && picked.category === 'vyazanye') ? 'none' : '';
             state.photos = [];
             state.warnings = [];
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
@@ -1162,25 +1177,28 @@
             strip.style.display = 'none';
 
             var settings = document.getElementById('settingsBlock');
-            if (settings) settings.style.display = people > 1 ? 'none' : 'block';
+            var knitMode = !!(state.template && state.template.category === 'vyazanye');
+            if (settings) settings.style.display = (people > 1 || knitMode) ? 'none' : 'block';
 
             if (people <= 1) {
                 slots.hidden = true;
                 if (state.template) {
                     document.getElementById('peopleRefImg').src = state.template.full ? SITE + state.template.full : API_ORIGIN + state.template.url;
                     document.getElementById('peopleRefMarks').innerHTML = '';
-                    document.getElementById('peopleRefText').innerHTML =
-                        'Вы выбрали образ «<b>' + state.template.title + '</b>». '
-                        + 'Загрузите одно фото — лицо крупно, без очков и головного убора.';
+                    document.getElementById('peopleRefText').innerHTML = knitMode
+                        ? 'Загрузите любое фото — человека, семьи или питомца. Вязаной станет вся картинка.'
+                        : 'Вы выбрали образ «<b>' + state.template.title + '</b>». '
+                          + 'Загрузите одно фото — лицо крупно, без очков и головного убора.';
                 }
                 ref.hidden = false;
                 var has = !!state.photos[0];
                 uploadBtn.style.display = has ? 'none' : 'block';
-                uploadBtn.innerText = 'Выбрать фото';
+                uploadBtn.innerText = knitMode ? 'Загрузить фото' : 'Выбрать фото';
                 preview.style.display = has ? 'block' : 'none';
                 if (has) preview.src = 'data:image/jpeg;base64,' + state.photos[0];
                 resetBtn.style.display = has ? 'block' : 'none';
                 payBtn.style.display = has ? 'block' : 'none';
+                payBtn.innerText = knitMode ? 'Связать портрет' : 'Сгенерировать';
                 priceTag.style.display = has ? 'block' : 'none';
                 hint.hidden = true;
                 if (has) updatePriceTag();
@@ -2008,7 +2026,7 @@
                 template_id: state.selectedTemplateId,
                 image_base64: state.photos[0],
                 images_base64: state.photos,
-                kind: 'simple',
+                kind: (state.template && state.template.category === 'vyazanye') ? 'knit' : 'simple',
                 custom_hair_color: document.getElementById('hairColorCheckbox').checked
                     ? document.getElementById('hairColor').value : null,
                 custom_hair_style: document.getElementById('hairStyleCheckbox').checked
@@ -2288,6 +2306,9 @@
             <h3 class="tpl-title" id="tplTitle"></h3>
             <p class="tpl-desc" id="tplDesc"></p>
             <p class="tpl-note" id="tplNote"></p>
+            <div class="knit-examples" id="knitExamples" hidden>
+                <img src="https://2012kras2012-byte.github.io/MIRANA/img/knit/ex1.webp" alt="">
+            </div>
             <button class="tpl-pick" id="tplPick">Выбрать этот образ</button>
             <button class="tpl-cancel" id="tplCancel">Назад к образам</button>
         </div>
