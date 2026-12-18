@@ -522,7 +522,7 @@
             </div>
         </div>
         <div class="topbar-actions">
-            <button class="wallet-chip" id="walletBtn">◎ <span id="balanceChip">—</span></button>
+            <button class="wallet-chip" id="walletBtn">◎ <span id="balanceChip">…</span></button>
             <button class="topup-btn" id="topupBtn">Пополнить</button>
         </div>
     </div>
@@ -803,6 +803,36 @@
             try { return tg.initData || ""; } catch (e) { return ""; }
         }
 
+        /* Диагностика клиента: GET-пинг не зависит от CORS/POST и виден в логах /api/health. */
+        var CLIENT_DIAG_VER = '2026-12-18b';
+        function clientDiag(stage, detail) {
+            try {
+                var uid = '';
+                try { uid = getTgUserId() || ''; } catch (e) {}
+                var d = String(detail === undefined || detail === null ? '' : detail).slice(0, 180);
+                var im = new Image();
+                im.onerror = function () {};
+                im.src = API_BASE + '/health?diag=' + encodeURIComponent(CLIENT_DIAG_VER)
+                    + '&s=' + encodeURIComponent(stage)
+                    + '&u=' + encodeURIComponent(uid)
+                    + '&d=' + encodeURIComponent(d)
+                    + '&_=' + Date.now();
+            } catch (e) {}
+        }
+        function diagErrorText(error) {
+            try {
+                if (!error) return 'empty';
+                return String(error.name || 'Error') + ': ' + String(error.message || error).slice(0, 120);
+            } catch (e) { return 'unknown'; }
+        }
+        window.addEventListener('error', function (e) {
+            if (e && e.message) clientDiag('jserr', (e.message || '') + ' @' + (e.lineno || 0) + ':' + (e.colno || 0));
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            clientDiag('rej', diagErrorText(e && e.reason));
+        });
+        clientDiag('boot', CLIENT_DIAG_VER + ':' + (tg ? 'tg' : 'no-tg') + ':' + (document.title || ''));
+
         function showAlertSafe(msg) {
             if (tg && tg.showAlert) {
                 try { tg.showAlert(msg); return; } catch (e) {}
@@ -912,13 +942,19 @@
                 .then(function (data) {
                     var res = fromSite(data);
                     if (!res.templates.length) throw new Error('empty');
+                    clientDiag('cat_site_ok', res.templates.length);
                     useCatalog(res.templates, res.categories);
                 })
-                .catch(function () {
+                .catch(function (err) {
+                    clientDiag('cat_site_err', diagErrorText(err));
                     fetch(API_BASE + "/templates")
                         .then(function (r) { return r.json(); })
-                        .then(function (res) { useCatalog(res.templates, res.categories); })
-                        .catch(function () {
+                        .then(function (res) {
+                            clientDiag('cat_api_ok', (res.templates || []).length);
+                            useCatalog(res.templates, res.categories);
+                        })
+                        .catch(function (err2) {
+                            clientDiag('cat_fail', diagErrorText(err2));
                             document.getElementById('gallery').innerHTML =
                                 '<div class="empty">Не удалось загрузить шаблоны. Закройте и откройте приложение заново.</div>';
                         });
@@ -1002,7 +1038,11 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name: name, user_id: uid ? String(uid) : '', payload: payload || {} })
-                }).catch(function () {});
+                }).then(function (r) {
+                    if (!r.ok) clientDiag('trk_http', String(name) + ':' + r.status);
+                }).catch(function (err) {
+                    clientDiag('trk_err', String(name) + ':' + diagErrorText(err));
+                });
             } catch (e) {}
         }
 
@@ -1543,6 +1583,7 @@
         function setBalance(value) {
             state.balance = value;
             document.getElementById('balanceChip').innerText = value;
+            document.getElementById('balanceChip').title = '';
             document.getElementById('walletBalance').innerText = value;
             var perOne = totalCost();
             document.getElementById('walletGens').innerText =
@@ -1564,8 +1605,10 @@
         }
 
         function refreshWallet(manual) {
+            clientDiag('w_start', manual === true ? 'manual' : 'auto');
             var userId = getTgUserId();
             if (!userId) {
+                clientDiag('w_nouser', '');
                 walletStatus('Не удалось определить аккаунт Telegram. Закройте приложение и откройте его снова из чата с ботом.', true);
                 return Promise.resolve(false);
             }
@@ -1583,6 +1626,7 @@
                     + "&init_data=" + encodeURIComponent(getInitData() || "")
                     + "&_=" + Date.now(), { cache: "no-store" })
                 .then(function (r) {
+                    clientDiag('w_http', r.status);
                     if (!r.ok) throw new Error('HTTP ' + r.status);
                     return r.json();
                 })
@@ -1594,9 +1638,11 @@
                     setBalance(data.balance);
                     renderHistory(Array.isArray(data.history) ? data.history : []);
                     walletStatus('', false);
+                    clientDiag('w_ok', data.balance + '/' + document.getElementById('balanceChip').innerText + '/' + state.balance);
                     return true;
                 })
-                .catch(function () {
+                .catch(function (err) {
+                    clientDiag('w_err', diagErrorText(err));
                     if (walletRetryCount < 2) {
                         var delays = [1500, 5000];
                         var delay = delays[walletRetryCount] || 5000;
@@ -1609,6 +1655,11 @@
                     } else {
                         walletRetryCount = 0;
                         walletStatus('Не удалось загрузить баланс. Нажмите «Повторить» или откройте студию заново из чата с ботом.', true);
+                        var chip = document.getElementById('balanceChip');
+                        if (chip) {
+                            chip.innerText = '!';
+                            chip.title = 'Баланс не загрузился — нажмите, чтобы повторить';
+                        }
                     }
                     return false;
                 });
@@ -2097,8 +2148,10 @@
         /* ---------------- Генерация ---------------- */
 
         document.getElementById('payBtn').addEventListener('click', function () {
+            clientDiag('g_click', '');
             var consent = document.getElementById('consentBox');
             if (consent && !consent.checked) {
+                clientDiag('g_block', 'consent');
                 document.getElementById('consentRow').classList.add('error');
                 consent.focus();
                 toast('Отметьте согласие под кнопкой — без него нельзя продолжить', true);
@@ -2106,10 +2159,14 @@
             }
             var filledSlots = 0;
             for (var ps = 0; ps < state.photos.length; ps++) { if (state.photos[ps]) filledSlots++; }
-            if (filledSlots < (state.people || 1)) return;
+            if (filledSlots < (state.people || 1)) {
+                clientDiag('g_block', 'photos:' + filledSlots + '/' + (state.people || 1));
+                return;
+            }
 
             var userId = getTgUserId();
             if (!userId) {
+                clientDiag('g_block', 'no_user');
                 showAlertSafe(
                     'Не удалось определить пользователя Telegram.\n\n' +
                     'Откройте приложение кнопкой «Сделать фото» в чате с ботом.'
@@ -2142,18 +2199,24 @@
                 custom_body: document.getElementById('bodyCheckbox').checked
                     ? document.getElementById('bodyType').value : null
             };
+            var rawBody = JSON.stringify(body);
+            clientDiag('g_send', 't' + (body.template_id || '') + ':' + rawBody.length + ':' + (state.people || 1));
 
             fetch(API_BASE + "/generate", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
+                body: rawBody
             })
-                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+                .then(function (r) {
+                    clientDiag('g_http', r.status);
+                    return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+                })
                 .then(function (res) {
                     document.getElementById('payBtn').disabled = false;
                     setLoader(null);
 
                     if (res.status === 402) {
+                        clientDiag('g_result', '402');
                         var shortage = (res.data && res.data.shortage) || state.cost;
                         showModal(
                             'Недостаточно токенов',
@@ -2167,6 +2230,7 @@
                     }
 
                     if (!res.ok) {
+                        clientDiag('g_result', String(res.status) + ':' + String((res.data && res.data.error) || '').slice(0, 80));
                         var msg = (res.data && res.data.error) || 'Не удалось создать фото';
                         if (res.status === 422) {
                             var num = parseInt((res.data && res.data.photo) || 1, 10) || 1;
@@ -2183,10 +2247,12 @@
 
                     if (res.data && res.data.balance !== undefined) setBalance(res.data.balance);
                     state.jobId = (res.data && res.data.job_id) || null;
+                    clientDiag('g_ok', String(state.jobId || ''));
                     toast('Готовлю фото…');
                     showJobProgress();
                 })
-                .catch(function () {
+                .catch(function (err) {
+                    clientDiag('g_err', diagErrorText(err));
                     document.getElementById('payBtn').disabled = false;
                     setLoader(null);
                     showError('Ошибка связи с сервером. Проверьте интернет и попробуйте снова.');
@@ -2198,8 +2264,12 @@
 
         function loadConfig() {
             return fetch(API_BASE + "/config")
-                .then(function (r) { return r.json(); })
+                .then(function (r) {
+                    clientDiag('cfg_http', r.status);
+                    return r.json();
+                })
                 .then(function (cfg) {
+                    clientDiag('cfg_ok', cfg ? Object.keys(cfg).length : 0);
                     if (!cfg) return;
                     if (cfg.packages) {
                         state.packages = cfg.packages;
@@ -2230,7 +2300,7 @@
                     }
                     renderPackages();
                 })
-                .catch(function () {});
+                .catch(function (err) { clientDiag('cfg_err', diagErrorText(err)); });
         }
 
         /* ---------------- Статус заказа и поддержка ---------------- */
