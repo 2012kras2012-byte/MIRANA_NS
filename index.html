@@ -261,6 +261,17 @@
         .balance-value span.unit { font-size: 14px; font-weight: 500; letter-spacing: .06em; color: var(--muted); }
         .balance-sub { font-size: 12px; color: var(--muted); }
         .balance-sub b { color: var(--text); }
+        .balance-status {
+            position: relative; z-index: 1; margin-top: 10px;
+            font-size: 12px; line-height: 1.45; color: var(--muted);
+        }
+        .balance-status.error { color: #F0A79E; }
+        .balance-retry {
+            position: relative; z-index: 1; display: none; margin-top: 8px;
+            padding: 8px 12px; border-radius: 10px; cursor: pointer;
+            border: 1px solid rgba(217,164,65,.55); background: rgba(217,164,65,.12);
+            color: var(--gold-2); font-size: 12px; font-weight: 700;
+        }
 
         .pay-methods { display: flex; gap: 8px; margin-bottom: 14px; }
         .method {
@@ -614,8 +625,10 @@
     <div id="walletView">
         <div class="balance-card">
             <div class="balance-label">Ваш счёт</div>
-            <div class="balance-value"><span id="walletBalance">0</span> <span class="unit">токенов</span></div>
-            <div class="balance-sub">Хватает на <b id="walletGens">0</b> генераций · одна генерация — <span id="walletCost">50</span> токенов</div>
+            <div class="balance-value"><span id="walletBalance">…</span> <span class="unit">токенов</span></div>
+            <div class="balance-sub">Хватает на <b id="walletGens">…</b> генераций · одна генерация — <span id="walletCost">50</span> токенов</div>
+            <div id="walletStatus" class="balance-status">Обновляю баланс…</div>
+            <button id="walletRetry" class="balance-retry" type="button">Повторить</button>
         </div>
 
 <div class="ref-card">
@@ -1536,18 +1549,69 @@
                 perOne > 0 ? Math.floor(value / perOne) : 0;
         }
 
-        function refreshWallet() {
-            var userId = getTgUserId();
-            if (!userId) return Promise.resolve();
+        var walletRetryTimer = null;
+        var walletRetryCount = 0;
 
-            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId) + "&init_data=" + encodeURIComponent(getInitData() || ""))
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (!data || data.ok === false) return;
-                    setBalance(data.balance);
-                    renderHistory(data.history || []);
+        function walletStatus(text, isError) {
+            var status = document.getElementById('walletStatus');
+            var retry = document.getElementById('walletRetry');
+            if (status) {
+                status.innerText = text || '';
+                status.style.display = text ? 'block' : 'none';
+                status.className = 'balance-status' + (isError ? ' error' : '');
+            }
+            if (retry) retry.style.display = isError ? 'inline-block' : 'none';
+        }
+
+        function refreshWallet(manual) {
+            var userId = getTgUserId();
+            if (!userId) {
+                walletStatus('Не удалось определить аккаунт Telegram. Закройте приложение и откройте его снова из чата с ботом.', true);
+                return Promise.resolve(false);
+            }
+
+            if (manual === true) {
+                walletRetryCount = 0;
+                if (walletRetryTimer) {
+                    clearTimeout(walletRetryTimer);
+                    walletRetryTimer = null;
+                }
+            }
+            if (!walletRetryCount) walletStatus('Обновляю баланс…', false);
+
+            return fetch(API_BASE + "/wallet?user_id=" + encodeURIComponent(userId)
+                    + "&init_data=" + encodeURIComponent(getInitData() || "")
+                    + "&_=" + Date.now(), { cache: "no-store" })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
                 })
-                .catch(function () {});
+                .then(function (data) {
+                    if (!data || data.ok !== true || typeof data.balance !== 'number' || !isFinite(data.balance)) {
+                        throw new Error('Некорректный ответ кошелька');
+                    }
+                    walletRetryCount = 0;
+                    setBalance(data.balance);
+                    renderHistory(Array.isArray(data.history) ? data.history : []);
+                    walletStatus('', false);
+                    return true;
+                })
+                .catch(function () {
+                    if (walletRetryCount < 2) {
+                        var delays = [1500, 5000];
+                        var delay = delays[walletRetryCount] || 5000;
+                        walletRetryCount++;
+                        walletStatus('Связь нестабильна. Повторяю…', false);
+                        walletRetryTimer = setTimeout(function () {
+                            walletRetryTimer = null;
+                            refreshWallet(false);
+                        }, delay);
+                    } else {
+                        walletRetryCount = 0;
+                        walletStatus('Не удалось загрузить баланс. Нажмите «Повторить» или откройте студию заново из чата с ботом.', true);
+                    }
+                    return false;
+                });
         }
 
         function renderHistory(history) {
@@ -1928,7 +1992,7 @@
             document.getElementById('waitingSection').style.display = 'none';
             document.getElementById('gotoPayBtn').style.display = 'block';
             window.scrollTo(0, 0);
-            refreshWallet();
+            refreshWallet(true);
         }
 
         function hideWallet() {
@@ -1942,6 +2006,9 @@
         document.getElementById('walletBtn').addEventListener('click', showWallet);
         document.getElementById('topupBtn').addEventListener('click', showWallet);
         document.getElementById('backBtn').addEventListener('click', hideWallet);
+        document.getElementById('walletRetry').addEventListener('click', function () {
+            refreshWallet(true);
+        });
 
         document.getElementById('openBankBtn').addEventListener('click', function () {
             var userId = getTgUserId();
@@ -2335,7 +2402,14 @@
         loadTemplates();
         document.addEventListener('DOMContentLoaded', bindPreviewEvents);
         bindPreviewEvents();
-        loadConfig().then(refreshWallet).then(loadReferral);
+        loadConfig().then(function () { return refreshWallet(true); }).then(loadReferral);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) refreshWallet(true);
+        });
+        window.addEventListener('pageshow', function () { refreshWallet(true); });
+        if (tg && tg.onEvent) {
+            try { tg.onEvent('activated', function () { refreshWallet(true); }); } catch (e) {}
+        }
         attachReferralFromStart();
     </script>
     <div class="tpl-modal" id="tplModal" hidden>
