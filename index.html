@@ -1078,51 +1078,60 @@
             document.getElementById('tplMarks').innerHTML = '';
 
             var people = tpl.people || 1;
-            var knitTpl = (tpl.category === 'vyazanye');
-            var styleTpl = (tpl.category === 'vyazanye' || tpl.category === 'vyshivka');
-            var knitBox = document.getElementById('knitExamples');
-            if (knitBox) {
-                knitBox.hidden = !knitTpl;
-                if (knitTpl) {
-                    // Большая картинка: по умолчанию — обложка (семья, она же в более высоком качестве),
-                    // остальные примеры — по клику на миниатюру.
-                    var knitMainSrc = tpl.full ? SITE + tpl.full : API_ORIGIN + tpl.url;
-                    var knitSrcs = [knitMainSrc, SITE + '/img/knit/ex2.webp', SITE + '/img/knit/ex3.webp'];
-                    var knitThumbSrcs = [SITE + '/img/knit/ex1.webp', SITE + '/img/knit/ex2.webp', SITE + '/img/knit/ex3.webp'];
-                    var knitAlts = ['Семья', 'Девочка с собакой', 'Бабушка'];
-                    var showKnitExample = function (idx) {
-                        if (idx < 0 || idx >= knitSrcs.length) return;
+            var styleCat = tpl.category;
+            var styleTpl = (styleCat === 'vyazanye' || styleCat === 'vyshivka');
+            var exampleBox = document.getElementById('knitExamples');
+            if (exampleBox) {
+                exampleBox.hidden = !styleTpl;
+                if (styleTpl) {
+                    // Одинаковое оформление для «Вязаных» и «Вышивки»:
+                    // три маленьких образца переключают большую картинку.
+                    var mainExampleSrc = tpl.full ? SITE + tpl.full : API_ORIGIN + tpl.url;
+                    var exampleSrcs = styleCat === 'vyshivka'
+                        ? [mainExampleSrc, SITE + '/img/vyshivka/ex2.webp', SITE + '/img/vyshivka/ex3.webp']
+                        : [mainExampleSrc, SITE + '/img/knit/ex2.webp', SITE + '/img/knit/ex3.webp'];
+                    var exampleThumbSrcs = styleCat === 'vyshivka'
+                        ? [SITE + '/img/vyshivka/ex1.webp', SITE + '/img/vyshivka/ex2.webp', SITE + '/img/vyshivka/ex3.webp']
+                        : [SITE + '/img/knit/ex1.webp', SITE + '/img/knit/ex2.webp', SITE + '/img/knit/ex3.webp'];
+                    var exampleAlts = styleCat === 'vyshivka'
+                        ? ['Девушка', 'Зимний портрет', 'Женщина с собакой']
+                        : ['Семья', 'Девочка с собакой', 'Бабушка'];
+                    var showStyleExample = function (idx) {
+                        if (idx < 0 || idx >= exampleSrcs.length) return;
                         var big = document.getElementById('tplImage');
-                        if (big.getAttribute('src') !== knitSrcs[idx]) big.src = knitSrcs[idx];
-                        var thumbs = knitBox.querySelectorAll('img');
+                        if (big.getAttribute('src') !== exampleSrcs[idx]) big.src = exampleSrcs[idx];
+                        var thumbs = exampleBox.querySelectorAll('img');
                         for (var t = 0; t < thumbs.length; t++) {
                             var on = (t === idx);
                             thumbs[t].className = on ? 'on' : '';
                             thumbs[t].setAttribute('aria-pressed', on ? 'true' : 'false');
                         }
-                        track('knit_example_view', { template: tpl.id, example: idx + 1 });
+                        track(styleCat === 'vyshivka' ? 'embroidery_example_view' : 'knit_example_view',
+                              { template: tpl.id, example: idx + 1 });
                     };
-                    knitBox.innerHTML = '';
-                    for (var k = 0; k < knitThumbSrcs.length; k++) {
+                    exampleBox.innerHTML = '';
+                    for (var k = 0; k < exampleThumbSrcs.length; k++) {
                         var kimg = document.createElement('img');
-                        kimg.src = knitThumbSrcs[k];
-                        kimg.alt = knitAlts[k];
+                        kimg.src = exampleThumbSrcs[k];
+                        kimg.alt = exampleAlts[k];
                         kimg.setAttribute('role', 'button');
                         kimg.setAttribute('tabindex', '0');
-                        kimg.setAttribute('aria-label', 'Показать крупно: ' + knitAlts[k]);
+                        kimg.setAttribute('aria-label', 'Показать крупно: ' + exampleAlts[k]);
                         kimg.setAttribute('data-idx', String(k));
                         kimg.addEventListener('click', function () {
-                            showKnitExample(parseInt(this.getAttribute('data-idx'), 10));
+                            showStyleExample(parseInt(this.getAttribute('data-idx'), 10));
                         });
                         kimg.addEventListener('keydown', function (ev) {
                             if (ev.key === 'Enter' || ev.key === ' ') {
                                 ev.preventDefault();
-                                showKnitExample(parseInt(this.getAttribute('data-idx'), 10));
+                                showStyleExample(parseInt(this.getAttribute('data-idx'), 10));
                             }
                         });
-                        knitBox.appendChild(kimg);
+                        exampleBox.appendChild(kimg);
                     }
-                    showKnitExample(0);
+                    showStyleExample(0);
+                } else {
+                    exampleBox.innerHTML = '';
                 }
             }
             var tplNoteEl = document.getElementById('tplNote');
@@ -1296,7 +1305,7 @@
                 if (has) preview.src = 'data:image/jpeg;base64,' + state.photos[0];
                 resetBtn.style.display = has ? 'block' : 'none';
                 payBtn.style.display = has ? 'block' : 'none';
-                payBtn.innerText = styleMode ? (styleCat === 'vyshivka' ? 'Вышить картину' : 'Связать портрет') : 'Сгенерировать';
+                payBtn.innerText = styleMode ? (styleCat === 'vyshivka' ? 'Вышить портрет' : 'Связать портрет') : 'Сгенерировать';
                 priceTag.style.display = has ? 'block' : 'none';
                 hint.hidden = true;
                 if (has) updatePriceTag();
