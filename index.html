@@ -511,7 +511,7 @@
             img.brand-mark{ width:42px;height:42px;border-radius:0;object-fit:cover;
             box-shadow:none;border:0; }
     </style>
-<style>.knit-examples{display:flex;gap:8px;margin-top:12px}.knit-examples[hidden]{display:none}.knit-examples img{width:33%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;display:block;cursor:pointer;box-sizing:border-box;border:2px solid transparent;opacity:.7;transition:opacity .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;outline:none}.knit-examples img.on{border-color:#E8C87A;opacity:1}.knit-examples img:focus-visible{outline:2px solid #E8C87A;outline-offset:2px}</style></head>
+<style>.knit-examples{display:flex;gap:8px;margin-top:12px}.knit-examples[hidden]{display:none}.knit-examples img{flex:1 1 0;width:auto;min-width:0;border-radius:10px;aspect-ratio:4/5;object-fit:cover;display:block;cursor:pointer;box-sizing:border-box;border:2px solid transparent;opacity:.7;transition:opacity .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;outline:none}.knit-examples img.on{border-color:#E8C87A;opacity:1}.knit-examples img:focus-visible{outline:2px solid #E8C87A;outline-offset:2px}</style></head>
 <body>
     <div class="topbar">
         <div class="brand">
@@ -749,6 +749,55 @@
         var SITE = "https://2012kras2012-byte.github.io/MIRANA";
         var API_BASE = API_ORIGIN + "/api";
 
+
+        // Стилевые шаблоны: kind приходит из catalog.json / /api/templates.
+        // Карта по category — запасной путь для старых закэшированных данных.
+        var STYLE_CATEGORY_KIND = {
+            vyazanye: 'knit', vyshivka: 'embroidery',
+            oldmaster: 'great_great', vitrazh: 'stained_glass',
+            popart: 'pop_art', wool: 'felt', starry: 'starry_night'
+        };
+        var STYLE_BUTTONS = {
+            knit: 'Связать портрет', embroidery: 'Вышить портрет',
+            great_great: 'Написать портрет', stained_glass: 'Создать витраж',
+            pop_art: 'Создать поп-арт', felt: 'Свалять портрет',
+            starry_night: 'Написать картину'
+        };
+        var STYLE_HINTS = {
+            knit: 'Загрузите любое фото — человека, семьи или питомца. Вязаной станет вся картинка.',
+            embroidery: 'Загрузите любое фото — портрет, семью, питомца, натюрморт или пейзаж. Вышитой станет вся картинка.',
+            great_great: 'Загрузите любое фото — портрет, семью, питомца или целую сцену. Парадной картиной маслом станет всё фото.',
+            stained_glass: 'Загрузите любое фото — человека, семью, питомца или пейзаж. Сияющим витражом станет вся картинка.',
+            pop_art: 'Загрузите любое фото — человека, семью или питомца. Четыре ярких поп-арт-портрета получатся из одной фотографии.',
+            felt: 'Загрузите любое фото — человека, семью, питомца или целую сцену. Тёплым шерстяным барельефом станет всё фото.',
+            starry_night: 'Загрузите любое фото — человека, семью, питомца или целую сцену. Живописной картиной маслом станет всё фото.'
+        };
+        function styleKindOf(tpl) {
+            if (!tpl) return '';
+            var k = String(tpl.kind || '').trim();
+            if (STYLE_BUTTONS[k]) return k;
+            return STYLE_CATEGORY_KIND[tpl.category] || '';
+        }
+        function styleExamplesOf(tpl) {
+            var main = tpl.full ? SITE + tpl.full : API_ORIGIN + tpl.url;
+            var out = [];
+            if (Array.isArray(tpl.examples)) {
+                for (var i = 0; i < tpl.examples.length; i++) {
+                    var ex = tpl.examples[i] || {};
+                    var file = String(ex.file || '').replace(/^\/+/, '');
+                    if (file) out.push({
+                        src: SITE + '/' + file,
+                        label: String(ex.label || tpl.title || ('Пример ' + (i + 1)))
+                    });
+                }
+            }
+            if (!out.length) out.push({src: main, label: tpl.title || 'Пример'});
+            return out;
+        }
+        function styleHintOf(kind) {
+            return STYLE_HINTS[kind] || 'Загрузите любое фото — стиль применится ко всей картинке.';
+        }
+
         var state = {
             selectedTemplateId: null,
             selectedPackageId: null,
@@ -926,9 +975,17 @@
                 var items = (data.items || []).filter(function (t) { return t.active !== false; });
                 items.sort(function (a, b) { return (b.id || 0) - (a.id || 0); });
                 var tpls = items.map(function (t) {
+                    var ex = [];
+                    if (Array.isArray(t.examples)) {
+                        for (var e = 0; e < t.examples.length; e++) {
+                            var one = t.examples[e] || {};
+                            if (one.file) ex.push({file: String(one.file).replace(/^\/+/, ''), label: String(one.label || '')});
+                        }
+                    }
                     return {
                         id: t.id, title: t.title, desc: t.desc || '', category: t.category,
                         people: t.people || 1, points: t.points || [], is_new: !!t.new,
+                        kind: t.kind || '', examples: ex,
                         sm: '/img/sm/' + t.slug + '.webp',
                         full: '/img/' + t.slug + '.webp',
                         url: '/api/template/' + t.id
@@ -1078,24 +1135,20 @@
             document.getElementById('tplMarks').innerHTML = '';
 
             var people = tpl.people || 1;
-            var styleCat = tpl.category;
-            var styleTpl = (styleCat === 'vyazanye' || styleCat === 'vyshivka');
+            var styleKind = styleKindOf(tpl);
+            var styleTpl = !!styleKind;
             var exampleBox = document.getElementById('knitExamples');
             if (exampleBox) {
-                exampleBox.hidden = !styleTpl;
+                exampleBox.innerHTML = '';
                 if (styleTpl) {
-                    // Одинаковое оформление для «Вязаных» и «Вышивки»:
-                    // три маленьких образца переключают большую картинку.
+                    var exampleItems = styleExamplesOf(tpl);
                     var mainExampleSrc = tpl.full ? SITE + tpl.full : API_ORIGIN + tpl.url;
-                    var exampleSrcs = styleCat === 'vyshivka'
-                        ? [mainExampleSrc, SITE + '/img/vyshivka/ex2.webp', SITE + '/img/vyshivka/ex3.webp']
-                        : [mainExampleSrc, SITE + '/img/knit/ex2.webp', SITE + '/img/knit/ex3.webp'];
-                    var exampleThumbSrcs = styleCat === 'vyshivka'
-                        ? [SITE + '/img/vyshivka/ex1.webp', SITE + '/img/vyshivka/ex2.webp', SITE + '/img/vyshivka/ex3.webp']
-                        : [SITE + '/img/knit/ex1.webp', SITE + '/img/knit/ex2.webp', SITE + '/img/knit/ex3.webp'];
-                    var exampleAlts = styleCat === 'vyshivka'
-                        ? ['Девушка', 'Зимний портрет', 'Женщина с собакой']
-                        : ['Семья', 'Девочка с собакой', 'Бабушка'];
+                    var exampleSrcs = exampleItems.map(function (ex) { return ex.src; });
+                    if (exampleSrcs.length) exampleSrcs[0] = mainExampleSrc;
+                    // Один образец показывается только большой картинкой. Ряд
+                    // миниатюр появляется, когда в examples стало 2+ снимка.
+                    var showExamples = exampleItems.length > 1;
+                    exampleBox.hidden = !showExamples;
                     var showStyleExample = function (idx) {
                         if (idx < 0 || idx >= exampleSrcs.length) return;
                         var big = document.getElementById('tplImage');
@@ -1106,32 +1159,34 @@
                             thumbs[t].className = on ? 'on' : '';
                             thumbs[t].setAttribute('aria-pressed', on ? 'true' : 'false');
                         }
-                        track(styleCat === 'vyshivka' ? 'embroidery_example_view' : 'knit_example_view',
-                              { template: tpl.id, example: idx + 1 });
+                        var viewEvent = styleKind === 'embroidery' ? 'embroidery_example_view'
+                            : (styleKind === 'knit' ? 'knit_example_view' : 'style_example_view');
+                        track(viewEvent, {template: tpl.id, example: idx + 1, kind: styleKind});
                     };
-                    exampleBox.innerHTML = '';
-                    for (var k = 0; k < exampleThumbSrcs.length; k++) {
-                        var kimg = document.createElement('img');
-                        kimg.src = exampleThumbSrcs[k];
-                        kimg.alt = exampleAlts[k];
-                        kimg.setAttribute('role', 'button');
-                        kimg.setAttribute('tabindex', '0');
-                        kimg.setAttribute('aria-label', 'Показать крупно: ' + exampleAlts[k]);
-                        kimg.setAttribute('data-idx', String(k));
-                        kimg.addEventListener('click', function () {
-                            showStyleExample(parseInt(this.getAttribute('data-idx'), 10));
-                        });
-                        kimg.addEventListener('keydown', function (ev) {
-                            if (ev.key === 'Enter' || ev.key === ' ') {
-                                ev.preventDefault();
+                    if (showExamples) {
+                        for (var k = 0; k < exampleItems.length; k++) {
+                            var kimg = document.createElement('img');
+                            kimg.src = exampleItems[k].src;
+                            kimg.alt = exampleItems[k].label;
+                            kimg.setAttribute('role', 'button');
+                            kimg.setAttribute('tabindex', '0');
+                            kimg.setAttribute('aria-label', 'Показать крупно: ' + exampleItems[k].label);
+                            kimg.setAttribute('data-idx', String(k));
+                            kimg.addEventListener('click', function () {
                                 showStyleExample(parseInt(this.getAttribute('data-idx'), 10));
-                            }
-                        });
-                        exampleBox.appendChild(kimg);
+                            });
+                            kimg.addEventListener('keydown', function (ev) {
+                                if (ev.key === 'Enter' || ev.key === ' ') {
+                                    ev.preventDefault();
+                                    showStyleExample(parseInt(this.getAttribute('data-idx'), 10));
+                                }
+                            });
+                            exampleBox.appendChild(kimg);
+                        }
+                        showStyleExample(0);
                     }
-                    showStyleExample(0);
                 } else {
-                    exampleBox.innerHTML = '';
+                    exampleBox.hidden = true;
                 }
             }
             var tplNoteEl = document.getElementById('tplNote');
@@ -1237,7 +1292,7 @@
             state.people = (picked && picked.people) ? picked.people : 1;
             state.template = picked;
             var guideEl = document.getElementById('photoGuide');
-            if (guideEl) guideEl.style.display = (picked && (picked.category === 'vyazanye' || picked.category === 'vyshivka')) ? 'none' : '';
+            if (guideEl) guideEl.style.display = (picked && styleKindOf(picked)) ? 'none' : '';
             state.photos = [];
             state.warnings = [];
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
@@ -1281,8 +1336,8 @@
             strip.style.display = 'none';
 
             var settings = document.getElementById('settingsBlock');
-            var styleCat = state.template && state.template.category;
-            var styleMode = !!(styleCat === 'vyazanye' || styleCat === 'vyshivka');
+            var styleKind = styleKindOf(state.template);
+            var styleMode = !!styleKind;
             if (settings) settings.style.display = (people > 1 || styleMode) ? 'none' : 'block';
 
             if (people <= 1) {
@@ -1291,9 +1346,7 @@
                     document.getElementById('peopleRefImg').src = state.template.full ? SITE + state.template.full : API_ORIGIN + state.template.url;
                     document.getElementById('peopleRefMarks').innerHTML = '';
                     document.getElementById('peopleRefText').innerHTML = styleMode
-                        ? (styleCat === 'vyshivka'
-                            ? 'Загрузите любое фото — портрет, семью, питомца, натюрморт или пейзаж. Вышитой станет вся картинка.'
-                            : 'Загрузите любое фото — человека, семьи или питомца. Вязаной станет вся картинка.')
+                        ? styleHintOf(styleKind)
                         : 'Вы выбрали образ «<b>' + state.template.title + '</b>». '
                           + 'Загрузите одно фото — лицо крупно, без очков и головного убора.';
                 }
@@ -1305,7 +1358,7 @@
                 if (has) preview.src = 'data:image/jpeg;base64,' + state.photos[0];
                 resetBtn.style.display = has ? 'block' : 'none';
                 payBtn.style.display = has ? 'block' : 'none';
-                payBtn.innerText = styleMode ? (styleCat === 'vyshivka' ? 'Вышить портрет' : 'Связать портрет') : 'Сгенерировать';
+                payBtn.innerText = styleMode ? (STYLE_BUTTONS[styleKind] || 'Создать портрет') : 'Сгенерировать';
                 priceTag.style.display = has ? 'block' : 'none';
                 hint.hidden = true;
                 if (has) updatePriceTag();
@@ -1512,7 +1565,7 @@
                     if (check.warnings.length) {
                         toast('Фото ' + (slot + 1) + ': ' + check.warnings.join(', ') + ' — лучше заменить', true);
                     }
-                    if (!(state.template && (state.template.category === 'vyazanye' || state.template.category === 'vyshivka'))) {
+                    if (!styleKindOf(state.template)) {
                         faceHint(slot, img);
                     }
                     setLoader(null);
@@ -2206,7 +2259,7 @@
                 template_id: state.selectedTemplateId,
                 image_base64: state.photos[0],
                 images_base64: state.photos,
-                kind: (state.template && state.template.category === 'vyazanye') ? 'knit' : ((state.template && state.template.category === 'vyshivka') ? 'embroidery' : 'simple'),
+                kind: styleKindOf(state.template) || 'simple',
                 custom_hair_color: document.getElementById('hairColorCheckbox').checked
                     ? document.getElementById('hairColor').value : null,
                 custom_hair_style: document.getElementById('hairStyleCheckbox').checked
