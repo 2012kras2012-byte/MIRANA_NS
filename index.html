@@ -1079,6 +1079,7 @@
 
             var people = tpl.people || 1;
             var knitTpl = (tpl.category === 'vyazanye');
+            var styleTpl = (tpl.category === 'vyazanye' || tpl.category === 'vyshivka');
             var knitBox = document.getElementById('knitExamples');
             if (knitBox) {
                 knitBox.hidden = !knitTpl;
@@ -1125,7 +1126,7 @@
                 }
             }
             var tplNoteEl = document.getElementById('tplNote');
-            if (knitTpl) {
+            if (styleTpl) {
                 // описание уже показано в #tplDesc — второй раз не повторяем
                 tplNoteEl.innerHTML = '';
                 tplNoteEl.hidden = true;
@@ -1227,7 +1228,7 @@
             state.people = (picked && picked.people) ? picked.people : 1;
             state.template = picked;
             var guideEl = document.getElementById('photoGuide');
-            if (guideEl) guideEl.style.display = (picked && picked.category === 'vyazanye') ? 'none' : '';
+            if (guideEl) guideEl.style.display = (picked && (picked.category === 'vyazanye' || picked.category === 'vyshivka')) ? 'none' : '';
             state.photos = [];
             state.warnings = [];
             for (var s = 0; s < state.people; s++) { state.photos.push(null); }
@@ -1271,28 +1272,31 @@
             strip.style.display = 'none';
 
             var settings = document.getElementById('settingsBlock');
-            var knitMode = !!(state.template && state.template.category === 'vyazanye');
-            if (settings) settings.style.display = (people > 1 || knitMode) ? 'none' : 'block';
+            var styleCat = state.template && state.template.category;
+            var styleMode = !!(styleCat === 'vyazanye' || styleCat === 'vyshivka');
+            if (settings) settings.style.display = (people > 1 || styleMode) ? 'none' : 'block';
 
             if (people <= 1) {
                 slots.hidden = true;
                 if (state.template) {
                     document.getElementById('peopleRefImg').src = state.template.full ? SITE + state.template.full : API_ORIGIN + state.template.url;
                     document.getElementById('peopleRefMarks').innerHTML = '';
-                    document.getElementById('peopleRefText').innerHTML = knitMode
-                        ? 'Загрузите любое фото — человека, семьи или питомца. Вязаной станет вся картинка.'
+                    document.getElementById('peopleRefText').innerHTML = styleMode
+                        ? (styleCat === 'vyshivka'
+                            ? 'Загрузите любое фото — портрет, семью, питомца, натюрморт или пейзаж. Вышитой станет вся картинка.'
+                            : 'Загрузите любое фото — человека, семьи или питомца. Вязаной станет вся картинка.')
                         : 'Вы выбрали образ «<b>' + state.template.title + '</b>». '
                           + 'Загрузите одно фото — лицо крупно, без очков и головного убора.';
                 }
                 ref.hidden = false;
                 var has = !!state.photos[0];
                 uploadBtn.style.display = has ? 'none' : 'block';
-                uploadBtn.innerText = knitMode ? 'Загрузить фото' : 'Выбрать фото';
+                uploadBtn.innerText = styleMode ? 'Загрузить фото' : 'Выбрать фото';
                 preview.style.display = has ? 'block' : 'none';
                 if (has) preview.src = 'data:image/jpeg;base64,' + state.photos[0];
                 resetBtn.style.display = has ? 'block' : 'none';
                 payBtn.style.display = has ? 'block' : 'none';
-                payBtn.innerText = knitMode ? 'Связать портрет' : 'Сгенерировать';
+                payBtn.innerText = styleMode ? (styleCat === 'vyshivka' ? 'Вышить картину' : 'Связать портрет') : 'Сгенерировать';
                 priceTag.style.display = has ? 'block' : 'none';
                 hint.hidden = true;
                 if (has) updatePriceTag();
@@ -1384,7 +1388,7 @@
             var minSide = Math.min(img.width, img.height);
 
             if (minSide < 200) {
-                res.block = 'Фото слишком маленькое. Нужно хотя бы 400 точек по короткой стороне — иначе лицо выйдет мыльным.';
+                res.block = 'Фото слишком маленькое. Нужно хотя бы 400 точек по короткой стороне — иначе не хватит деталей для хорошего результата.';
                 return res;
             }
             if (minSide < 400) res.warnings.push('маленькое');
@@ -1407,7 +1411,7 @@
                 }
                 var mean = sum / (gray.length || 1);
                 if (mean < 14) {
-                    res.block = 'Фото почти чёрное — на нём не видно лица. Выберите другое.';
+                    res.block = 'Фото почти чёрное — на нём не видно деталей. Выберите другое.';
                     return res;
                 }
                 if (mean < 42) res.warnings.push('тёмное');
@@ -1499,7 +1503,9 @@
                     if (check.warnings.length) {
                         toast('Фото ' + (slot + 1) + ': ' + check.warnings.join(', ') + ' — лучше заменить', true);
                     }
-                    faceHint(slot, img);
+                    if (!(state.template && (state.template.category === 'vyazanye' || state.template.category === 'vyshivka'))) {
+                        faceHint(slot, img);
+                    }
                     setLoader(null);
                     document.getElementById('fileInput').value = '';
                     renderPhotos();
@@ -2191,7 +2197,7 @@
                 template_id: state.selectedTemplateId,
                 image_base64: state.photos[0],
                 images_base64: state.photos,
-                kind: (state.template && state.template.category === 'vyazanye') ? 'knit' : 'simple',
+                kind: (state.template && state.template.category === 'vyazanye') ? 'knit' : ((state.template && state.template.category === 'vyshivka') ? 'embroidery' : 'simple'),
                 custom_hair_color: document.getElementById('hairColorCheckbox').checked
                     ? document.getElementById('hairColor').value : null,
                 custom_hair_style: document.getElementById('hairStyleCheckbox').checked
