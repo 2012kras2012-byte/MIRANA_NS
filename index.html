@@ -982,12 +982,17 @@
                             if (one.file) ex.push({file: String(one.file).replace(/^\/+/, ''), label: String(one.label || '')});
                         }
                     }
+                    // Обложку берём из каталога: если картинку заменили под новым
+                    // именем, Mini App сразу получит новый URL без старого кэша.
+                    var cover = String(t.file || ('img/' + t.slug + '.webp')).replace(/^\/+/, '');
+                    var slash = cover.lastIndexOf('/');
+                    var coverName = slash >= 0 ? cover.slice(slash + 1) : cover;
                     return {
                         id: t.id, title: t.title, desc: t.desc || '', category: t.category,
                         people: t.people || 1, points: t.points || [], is_new: !!t.new,
                         kind: t.kind || '', examples: ex,
-                        sm: '/img/sm/' + t.slug + '.webp',
-                        full: '/img/' + t.slug + '.webp',
+                        sm: '/img/sm/' + coverName,
+                        full: '/' + cover,
                         url: '/api/template/' + t.id
                     };
                 });
